@@ -248,7 +248,7 @@ func (h *Handler) addToken(ctx context.Context, actorID int64, token, label stri
 	if err != nil {
 		return 0, fmt.Errorf("create enroll token: %w", err)
 	}
-	err = audit.Log(ctx, tx, &actorID, "enroll_token.create", "enroll_token:"+strconv.FormatInt(id, 10),
+	err = audit.Log(ctx, tx, &audit.Actor{ID: actorID}, "enroll_token.create", "enroll_token:"+strconv.FormatInt(id, 10),
 		map[string]any{"label": label, "days": days})
 	if err != nil {
 		return 0, err

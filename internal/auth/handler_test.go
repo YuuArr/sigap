@@ -325,7 +325,7 @@ func TestDemoLogin(t *testing.T) {
 		c.cookie = rec.Result().Cookies()[0]
 		expect(t, c.do(http.MethodGet, "/api/me", ""), http.StatusOK)
 	}
-	if n := count(t, pool, `SELECT count(*) FROM audit_log WHERE action = 'auth.login' AND data->>'demo' = 'true'`); n != 3 {
+	if n := count(t, pool, `SELECT count(*) FROM audit_log WHERE action = 'auth.login' AND data->>'demo' = 'true' AND is_demo`); n != 3 {
 		t.Fatalf("demo audit rows = %d", n)
 	}
 	expect(t, (&client{h: h}).do(http.MethodPost, "/api/login/demo", `{"role":"root"}`), http.StatusBadRequest)
@@ -355,7 +355,7 @@ func TestLoginWritesAudit(t *testing.T) {
 
 	signIn(t, app(pool, secureCfg), "budi@sinar.test")
 
-	n := count(t, pool, `SELECT count(*) FROM audit_log WHERE actor_id = $1 AND action = 'auth.login' AND target = $2`,
+	n := count(t, pool, `SELECT count(*) FROM audit_log WHERE actor_id = $1 AND action = 'auth.login' AND target = $2 AND NOT is_demo`,
 		id, "user:"+strconv.FormatInt(id, 10))
 	if n != 1 {
 		t.Fatalf("audit rows = %d", n)

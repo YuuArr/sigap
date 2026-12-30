@@ -5,6 +5,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/YuuArr/meja-bantu/internal/audit"
 	"github.com/YuuArr/meja-bantu/internal/auth"
 	"github.com/YuuArr/meja-bantu/internal/devices"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -16,6 +17,8 @@ const (
 	maintenanceHour   = 3
 	maintenanceMinute = 30
 	metricsRetention  = 7 * 24 * time.Hour
+	// Demo visitors' audit entries; real ones are kept for good.
+	demoAuditRetention = 7 * 24 * time.Hour
 )
 
 // runDailyMaintenance cleans up at once, because a restarted server may have
@@ -48,10 +51,13 @@ func nextMaintenance(now time.Time, loc *time.Location) time.Time {
 	return at
 }
 
-// maintain deletes old metrics and expired sessions, which would otherwise fill
-// the free database. A failure is logged and retried the next day.
+// maintain deletes old metrics, old demo audit entries and expired sessions,
+// which would otherwise fill the free database. A failure is logged and retried the next day.
 func maintain(ctx context.Context, pool *pgxpool.Pool) {
 	if _, err := devices.PruneMetrics(ctx, pool, metricsRetention); err != nil && ctx.Err() == nil {
+		log.Printf("maintenance: %v", err)
+	}
+	if _, err := audit.PruneDemo(ctx, pool, demoAuditRetention); err != nil && ctx.Err() == nil {
 		log.Printf("maintenance: %v", err)
 	}
 	if _, err := auth.DeleteExpiredSessions(ctx, pool); err != nil && ctx.Err() == nil {

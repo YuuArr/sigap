@@ -50,7 +50,7 @@ func TestNextMaintenanceIs0330Jakarta(t *testing.T) {
 	}
 }
 
-func TestMaintainPrunesOldMetricsAndSessions(t *testing.T) {
+func TestMaintainPrunesOldMetricsSessionsAndDemoAudit(t *testing.T) {
 	pool := testutil.NewDB(t)
 	ctx := context.Background()
 	exec := func(sql string) {
@@ -65,15 +65,20 @@ func TestMaintainPrunesOldMetricsAndSessions(t *testing.T) {
 	exec(`INSERT INTO device_metrics (device_id, at, cpu_pct, ram_pct, ram_total_mb, disks, uptime_s, startup_count, services)
 		VALUES (1, now() - interval '8 days', 1, 1, 1, '[]', 1, 1, '{}'),
 		       (1, now() - interval '6 days', 1, 1, 1, '[]', 1, 1, '{}')`)
+	exec(`INSERT INTO audit_log (actor_id, action, target, is_demo, at)
+		VALUES (5, 'a', 'x', true, now() - interval '8 days'), (1, 'b', 'x', false, now() - interval '90 days')`)
 
 	maintain(ctx, pool)
 
-	var metrics, sessions int
-	err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM device_metrics), (SELECT count(*) FROM sessions)`).Scan(&metrics, &sessions)
+	var metrics, sessions, demoAudit, realAudit int
+	err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM device_metrics), (SELECT count(*) FROM sessions),
+		(SELECT count(*) FROM audit_log WHERE is_demo), (SELECT count(*) FROM audit_log WHERE NOT is_demo)`).
+		Scan(&metrics, &sessions, &demoAudit, &realAudit)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if metrics != 1 || sessions != 0 {
-		t.Fatalf("metrics = %d, sessions = %d; want 1, 0", metrics, sessions)
+	if metrics != 1 || sessions != 0 || demoAudit != 0 || realAudit != 1 {
+		t.Fatalf("metrics = %d, sessions = %d, demo audit = %d, real audit = %d; want 1, 0, 0, 1",
+			metrics, sessions, demoAudit, realAudit)
 	}
 }

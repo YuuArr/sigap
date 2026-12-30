@@ -74,16 +74,16 @@ func find(ctx context.Context, q querier, u auth.User, id int64, lock string) (T
 }
 
 // record writes the history and audit entries of one change.
-func record(ctx context.Context, tx pgx.Tx, actorID, ticketID int64, kind, action string, data any) error {
+func record(ctx context.Context, tx pgx.Tx, actor auth.User, ticketID int64, kind, action string, data any) error {
 	raw, err := json.Marshal(data)
 	if err != nil {
 		return fmt.Errorf("encode ticket event: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO ticket_events (ticket_id, actor_id, kind, data) VALUES ($1, $2, $3, $4)`,
-		ticketID, actorID, kind, string(raw)); err != nil {
+		ticketID, actor.ID, kind, string(raw)); err != nil {
 		return fmt.Errorf("insert ticket event: %w", err)
 	}
-	return audit.Log(ctx, tx, &actorID, action, "ticket:"+strconv.FormatInt(ticketID, 10), data)
+	return audit.Log(ctx, tx, &audit.Actor{ID: actor.ID, IsDemo: actor.IsDemo}, action, "ticket:"+strconv.FormatInt(ticketID, 10), data)
 }
 
 // Create opens a ticket with u as requester. A karyawan's ticket without a
@@ -123,7 +123,7 @@ func (s *Store) Create(ctx context.Context, u auth.User, in NewTicket) (Ticket, 
 			return fmt.Errorf("insert ticket: %w", err)
 		}
 		data := map[string]any{"status": StatusNew, "priority": priority, "deviceId": deviceID}
-		if err := record(ctx, tx, u.ID, id, "created", "ticket.create", data); err != nil {
+		if err := record(ctx, tx, u, id, "created", "ticket.create", data); err != nil {
 			return err
 		}
 		t, err = find(ctx, tx, u, id, "")
@@ -312,7 +312,7 @@ func (s *Store) Update(ctx context.Context, u auth.User, id int64, p Patch) (t T
 			id, next.Status, next.Priority, next.AssigneeID); err != nil {
 			return fmt.Errorf("update ticket %d: %w", id, err)
 		}
-		if err := record(ctx, tx, u.ID, id, "updated", "ticket.update", changes); err != nil {
+		if err := record(ctx, tx, u, id, "updated", "ticket.update", changes); err != nil {
 			return err
 		}
 		changed = true
@@ -368,7 +368,7 @@ func (s *Store) AddComment(ctx context.Context, u auth.User, ticketID int64, bod
 		if _, err := tx.Exec(ctx, `UPDATE tickets SET updated_at = now() WHERE id = $1`, ticketID); err != nil {
 			return fmt.Errorf("touch ticket %d: %w", ticketID, err)
 		}
-		if err := record(ctx, tx, u.ID, ticketID, "comment", "ticket.comment", map[string]int64{"commentId": c.ID}); err != nil {
+		if err := record(ctx, tx, u, ticketID, "comment", "ticket.comment", map[string]int64{"commentId": c.ID}); err != nil {
 			return err
 		}
 		t, err = find(ctx, tx, u, ticketID, "")

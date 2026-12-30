@@ -151,7 +151,7 @@ func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, u User, a
 		if token, csrfToken, err = insertSession(r.Context(), tx, u.ID); err != nil {
 			return err
 		}
-		return logUser(r.Context(), tx, u.ID, "auth.login", auditData)
+		return logUser(r.Context(), tx, u, "auth.login", auditData)
 	})
 	if err != nil {
 		serverError(w, fmt.Errorf("start session: %w", err))
@@ -167,7 +167,7 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(r.Context(), `DELETE FROM sessions WHERE token_hash = $1`, s.tokenHash); err != nil {
 			return err
 		}
-		return logUser(r.Context(), tx, s.user.ID, "auth.logout", nil)
+		return logUser(r.Context(), tx, s.user, "auth.logout", nil)
 	})
 	if err != nil {
 		serverError(w, fmt.Errorf("logout: %w", err))
@@ -182,8 +182,8 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, sessionResponse{User: s.user, CSRFToken: s.csrfToken})
 }
 
-func logUser(ctx context.Context, q audit.Execer, userID int64, action string, data any) error {
-	return audit.Log(ctx, q, &userID, action, "user:"+strconv.FormatInt(userID, 10), data)
+func logUser(ctx context.Context, q audit.Execer, u User, action string, data any) error {
+	return audit.Log(ctx, q, &audit.Actor{ID: u.ID, IsDemo: u.IsDemo}, action, "user:"+strconv.FormatInt(u.ID, 10), data)
 }
 
 // readJSON decodes a small request body, answering 400 itself when it cannot.

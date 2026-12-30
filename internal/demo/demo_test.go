@@ -169,6 +169,9 @@ func TestSimulatorOpensManyTicketsBeyondTheHTTPLimit(t *testing.T) {
 		}
 	}
 	expect(t, pool, 85, `SELECT count(*) FROM tickets WHERE is_demo`)
+	// Simulated tickets' audit rows are demo rows, which maintenance prunes.
+	expect(t, pool, 60, `SELECT count(*) FROM audit_log WHERE is_demo`)
+	expect(t, pool, 0, `SELECT count(*) FROM audit_log WHERE NOT is_demo`)
 }
 
 func TestResetKeepsRealDeviceUsersAndAudit(t *testing.T) {
