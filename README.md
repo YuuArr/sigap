@@ -116,9 +116,8 @@ npm --prefix web run e2e
 
 ## Installing the agent
 
-Download `meja-bantu-agent.exe` from the repository's Releases page, verify its
-SHA-256, and copy it to `C:\Program Files\MejaBantu\`. In an Administrator
-terminal in that folder:
+Download `meja-bantu-agent.exe` from the repository's Releases page and verify
+its SHA-256. In an Administrator terminal in the download folder:
 
 ```powershell
 .\meja-bantu-agent.exe enroll --server https://YOUR-SERVER --token TOKEN --alias "Laptop A"
@@ -126,9 +125,11 @@ terminal in that folder:
 ```
 
 The token comes from `/admin/token`, signed in with your own admin account.
-Keep the program in `Program Files`: the service runs as LocalSystem, so it must
-not sit in a folder ordinary users can write to. The step-by-step guide,
-including deployment, is [docs/panduan.md](docs/panduan.md) (Indonesian).
+`install-service` copies the program to
+`%ProgramFiles%\MejaBantu\meja-bantu-agent.exe` and registers the service from
+there: the service runs as LocalSystem, so it must not run from a folder
+ordinary users can write to. The downloaded file can be deleted afterwards.
+The step-by-step guide, including deployment, is [docs/panduan.md](docs/panduan.md) (Indonesian).
 
 ## Security notes
 

@@ -123,17 +123,17 @@ akan ada `meja-bantu-agent.exe` dan `meja-bantu-agent.exe.sha256`.
    Kedua deretan huruf dan angka harus sama (huruf besar/kecil tidak masalah).
 3. Buka PowerShell **sebagai Administrator** (klik kanan tombol Start >
    **Terminal (Admin)**).
-4. Salin program ke `C:\Program Files\MejaBantu\`:
+4. Masuk ke folder Downloads dan buka blokir berkasnya:
 
    ```powershell
-   New-Item -ItemType Directory -Force "C:\Program Files\MejaBantu"
-   Copy-Item "$HOME\Downloads\meja-bantu-agent.exe" "C:\Program Files\MejaBantu\"
-   Unblock-File "C:\Program Files\MejaBantu\meja-bantu-agent.exe"
-   cd "C:\Program Files\MejaBantu"
+   cd "$HOME\Downloads"
+   Unblock-File .\meja-bantu-agent.exe
    ```
 
-   Jangan jalankan sebagai layanan dari folder Downloads. Layanan berjalan dengan
-   hak tertinggi, jadi siapa pun yang bisa mengganti berkasnya bisa menguasai laptop.
+   Tidak perlu menyalin program sendiri. Langkah 7 (`install-service`) menyalinnya
+   ke `C:\Program Files\MejaBantu\meja-bantu-agent.exe` dan mendaftarkan layanan
+   dari sana. Layanan berjalan dengan hak tertinggi, jadi programnya harus ada di
+   folder yang tidak bisa diubah pengguna biasa, bukan di Downloads.
 5. Buat token: buka `ALAMAT/masuk`, masuk dengan **email dan sandi admin kamu**
    (bukan tombol demo), lalu buka `ALAMAT/admin/token`. Isi keterangan, buat
    token, dan salin. Token hanya tampil sekali.
@@ -149,6 +149,10 @@ akan ada `meja-bantu-agent.exe` dan `meja-bantu-agent.exe.sha256`.
    ```powershell
    .\meja-bantu-agent.exe install-service
    ```
+
+   Program disalin ke `C:\Program Files\MejaBantu\`. Setelah itu berkas di
+   Downloads boleh dihapus. Untuk memperbarui agen, jalankan dulu
+   `uninstall-service` (lihat bagian 6), lalu `install-service` dari berkas baru.
 
 8. Verifikasi: tunggu satu menit, lalu buka menu **Perangkat**. Laptop kamu
    tampil dengan label **PC asli** dan status **Online** (atau **Peringatan**

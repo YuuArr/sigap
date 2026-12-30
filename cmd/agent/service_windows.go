@@ -80,12 +80,23 @@ func (s *service) Execute(_ []string, requests <-chan svc.ChangeRequest, status 
 	}
 }
 
-// installService registers and starts the service. It runs as LocalSystem, so
-// the program must sit in a folder ordinary users cannot write to.
+// installService copies the program to %ProgramFiles%\MejaBantu, then
+// registers and starts the service from there. It runs as LocalSystem, so the
+// program must sit in a folder ordinary users cannot write to.
 func installService(private bool, out io.Writer) error {
-	exe, err := os.Executable()
+	running, err := os.Executable()
 	if err != nil {
 		return fmt.Errorf("cari lokasi program: %w", err)
+	}
+	exe, copyNeeded, err := installTarget(running, os.Getenv("ProgramFiles"))
+	if err != nil {
+		return err
+	}
+	if copyNeeded {
+		if err := copyProgram(running, exe); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Program disalin ke %s.\n", exe)
 	}
 	manager, err := mgr.Connect()
 	if err != nil {
@@ -114,7 +125,7 @@ func installService(private bool, out io.Writer) error {
 	if err := s.Start(); err != nil {
 		return fmt.Errorf("layanan terpasang tetapi gagal dimulai: %w", err)
 	}
-	fmt.Fprintf(out, "Layanan %q terpasang dan berjalan dari %s. Jangan pindahkan atau hapus file itu.\n", displayName, exe)
+	fmt.Fprintf(out, "Layanan %q terpasang dan berjalan dari %s. File unduhan boleh dihapus.\n", displayName, exe)
 	return nil
 }
 
@@ -138,7 +149,7 @@ func uninstallService(out io.Writer) error {
 	if err := eventlog.Remove(serviceName); err != nil {
 		fmt.Fprintf(out, "Peringatan: sumber log peristiwa tidak dihapus: %v\n", err)
 	}
-	fmt.Fprintf(out, "Layanan %q dihapus. Konfigurasi di ProgramData dibiarkan.\n", displayName)
+	fmt.Fprintf(out, "Layanan %q dihapus. Program di Program Files\\%s dan konfigurasi di ProgramData dibiarkan.\n", displayName, installDir)
 	return nil
 }
 
