@@ -8,11 +8,12 @@ I built it as a portfolio project for IT Support, Technical Support and
 Application Support roles, and to practise the backend side: Go, PostgreSQL,
 deployment and troubleshooting. It is not a commercial or multi-tenant product.
 
-**Live demo:** https://sigap.onrender.com (coming soon)
+**Live demo:** https://sigap-n9icb1v6.back4.app (free hosting: the first load
+can take a minute, and the link may move; the screenshots below always work)
+
+![Demo: technician signs in, checks the dashboard, opens a PC and a ticket](docs/img/demo.gif)
 
 ![Technician dashboard with PC status by division and open tickets](docs/img/dashboard.png)
-
-![Ticket with history, comments and handling controls](docs/img/ticket.png)
 
 ## Demo accounts
 
@@ -29,6 +30,17 @@ Demo data is rebuilt every night at 03:00 Jakarta time. The free server sleeps
 when idle, so the first page load can take up to a minute.
 
 ![Login page with the three demo buttons](docs/img/login.png)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Device list with status filters](docs/img/devices.png) | ![One PC: 24 hour CPU, RAM and disk charts, disks and Windows services](docs/img/device.png) |
+| Device list, filtered by status, division or name | One PC: 24 h charts, disks, Windows services, linked tickets |
+| ![Ticket queue with status and priority](docs/img/tickets.png) | ![Ticket with history, comments and handling controls](docs/img/ticket.png) |
+| Ticket queue | A ticket: history, comments, status, priority, assignee |
+| ![Employee view: own PC health and own reports](docs/img/karyawan.png) | ![Technician dashboard on a phone](docs/img/mobile.png) |
+| Employee view: own PC and own reports | Works on a phone (360 px and up) |
 
 ## Features
 
