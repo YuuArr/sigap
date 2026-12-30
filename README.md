@@ -8,8 +8,8 @@ I built it as a portfolio project for IT Support, Technical Support and
 Application Support roles, and to practise the backend side: Go, PostgreSQL,
 deployment and troubleshooting. It is not a commercial or multi-tenant product.
 
-**Live demo:** https://sigap-n9icb1v6.back4.app (free hosting: the first load
-can take a minute, and the link may move; the screenshots below always work)
+**Live demo:** https://sigap-production-8bff7ad5.up.railway.app (free hosting:
+the first load can take a moment; the screenshots below always work)
 
 ![Demo: technician signs in, checks the dashboard, opens a PC and a ticket](docs/img/demo.gif)
 
