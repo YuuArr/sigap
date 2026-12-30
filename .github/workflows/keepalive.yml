@@ -1,0 +1,22 @@
+# Render's free service sleeps after 15 minutes without a request. This ping
+# keeps the demo quick to open. /livez does not touch the database.
+name: Keep alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    # Set the repository variable BASE_URL after the first deploy.
+    if: vars.BASE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+    steps:
+      # A sleeping service needs about a minute to wake.
+      - run: curl -fsS --max-time 90 --retry 2 --retry-all-errors "${BASE_URL%/}/livez"

@@ -1,0 +1,30 @@
+# Render Blueprint. Values marked "sync: false" are typed into the Render
+# dashboard by the owner and never stored in the repository.
+services:
+  - type: web
+    name: sigap
+    runtime: docker
+    plan: free
+    region: singapore
+    # Deploy only commits whose GitHub checks pass.
+    autoDeployTrigger: checksPass
+    # /livez does not touch the database, so health checks leave Neon asleep.
+    healthCheckPath: /livez
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_KEY
+        sync: false
+      - key: BASE_URL
+        sync: false
+      # Optional: creates the owner's admin account at startup.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_ENABLED
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"

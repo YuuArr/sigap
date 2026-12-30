@@ -1,0 +1,12 @@
+.git
+.github
+.superpowers
+**/node_modules
+web/dist/*
+!web/dist/.gitkeep
+web/test-results
+web/playwright-report
+dist
+docs
+*.env
+.env*

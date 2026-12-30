@@ -1,0 +1,8 @@
+.superpowers/
+node_modules/
+# Vite output is embedded by web/embed.go; only the placeholder is committed.
+web/dist/*
+!web/dist/.gitkeep
+test-results/
+playwright-report/
+/dist/

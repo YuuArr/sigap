@@ -1,0 +1,49 @@
+/* Sigap design tokens. Status colours are limited to four tones:
+   ok (green), warn (amber), bad (red), muted (grey). The brand blue is for
+   actions and links only, never for a status. */
+:root {
+  --font: 'Public Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --ink: #17232d;
+  --ink-2: #4a5866;
+  --ink-3: #5e6b77;
+  --line: #d5dce2;
+  --line-strong: #b7c1ca;
+  --canvas: #eceff2;
+  --surface: #ffffff;
+  --surface-2: #f6f8f9;
+
+  --brand: #1f4e8c;
+  --brand-strong: #173c6c;
+  --brand-tint: #e5edf7;
+  --focus: #2a6bd1;
+
+  --ok: #1b7340;
+  --ok-bg: #e2f2e8;
+  --warn: #855600;
+  --warn-bg: #fcefd2;
+  --warn-mark: #d99a14;
+  --bad: #b3261e;
+  --bad-bg: #fbe3e1;
+  --muted: #56636f;
+  --muted-bg: #e6eaee;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.625rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --shadow-pop: 0 6px 24px rgb(23 35 45 / 0.16);
+  --sidebar-w: 212px;
+}

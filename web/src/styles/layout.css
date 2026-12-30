@@ -1,0 +1,207 @@
+/* App shell: sidebar on wide screens, a compact top bar below 800 px. */
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 100vh;
+  /* Paints the sidebar column full height, also below the sticky sidebar. */
+  background: linear-gradient(
+    to right,
+    var(--surface) calc(var(--sidebar-w) - 1px),
+    var(--line) calc(var(--sidebar-w) - 1px) var(--sidebar-w),
+    var(--canvas) var(--sidebar-w)
+  );
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  height: 100vh;
+  padding: var(--space-4) var(--space-3);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+
+.brand__name {
+  font-weight: 700;
+  font-size: var(--text-lg);
+  line-height: 1.1;
+}
+
+.brand__org {
+  display: block;
+  font-weight: 400;
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--ink-2);
+  text-decoration: none;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.nav a:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.nav a[aria-current='page'] {
+  background: var(--brand-tint);
+  color: var(--brand-strong);
+  font-weight: 650;
+}
+
+.nav svg {
+  flex: none;
+}
+
+.account {
+  margin-top: auto;
+  padding: var(--space-3);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.account__name {
+  font-weight: 650;
+}
+
+.account__role {
+  color: var(--ink-3);
+}
+
+.account .btn {
+  margin-top: var(--space-2);
+  width: 100%;
+}
+
+.main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  width: 100%;
+  max-width: 1240px;
+  padding: var(--space-5);
+}
+
+.demo-strip {
+  padding: var(--space-2) var(--space-5);
+  background: var(--brand-tint);
+  color: var(--brand-strong);
+  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--line);
+}
+
+.offline-banner {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--warn-mark);
+}
+
+@media (max-width: 800px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--canvas);
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .nav {
+    order: 3;
+    flex-direction: row;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav a {
+    min-height: 40px;
+    padding: 0 var(--space-3);
+  }
+
+  .account {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .account__who {
+    display: none;
+  }
+
+  .account .btn {
+    margin: 0;
+    width: auto;
+  }
+
+  .content {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .demo-strip,
+  .offline-banner {
+    padding-inline: var(--space-3);
+  }
+}
