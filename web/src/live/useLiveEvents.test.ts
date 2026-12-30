@@ -6,7 +6,7 @@ import { backoffDelay, useLiveEvents } from './useLiveEvents'
 class FakeSocket {
   static instances: FakeSocket[] = []
   onopen: (() => void) | null = null
-  onclose: (() => void) | null = null
+  onclose: ((e: { code: number }) => void) | null = null
   onmessage: ((e: { data: string }) => void) | null = null
   closed = false
   constructor(public url: string) {
@@ -18,8 +18,8 @@ class FakeSocket {
   open() {
     this.onopen?.()
   }
-  drop() {
-    this.onclose?.()
+  drop(code = 1006) {
+    this.onclose?.({ code })
   }
   send(data: unknown) {
     this.onmessage?.({ data: JSON.stringify(data) })
@@ -142,6 +142,31 @@ describe('useLiveEvents', () => {
     act(() => vi.advanceTimersByTime(10 * 60_000))
     expect(FakeSocket.instances[0]!.closed).toBe(false)
     expect(FakeSocket.instances).toHaveLength(1)
+  })
+
+  test('waits 30 s before reconnecting when closed for too many tabs', () => {
+    renderHook(() => useLiveEvents(() => {}))
+    act(() => FakeSocket.instances[0]!.open())
+    act(() => FakeSocket.instances[0]!.drop(4008))
+
+    act(() => vi.advanceTimersByTime(29_999))
+    expect(FakeSocket.instances).toHaveLength(1)
+    act(() => vi.advanceTimersByTime(1))
+    expect(FakeSocket.instances).toHaveLength(2)
+  })
+
+  test('after a too-many-tabs close, coming back to the tab reconnects at once', () => {
+    renderHook(() => useLiveEvents(() => {}))
+    act(() => FakeSocket.instances[0]!.open())
+    act(() => FakeSocket.instances[0]!.drop(4008))
+    act(() => setHidden(true))
+    act(() => vi.advanceTimersByTime(10_000))
+    expect(FakeSocket.instances).toHaveLength(1)
+
+    act(() => setHidden(false))
+    expect(FakeSocket.instances).toHaveLength(2)
+    act(() => vi.advanceTimersByTime(60_000))
+    expect(FakeSocket.instances).toHaveLength(2)
   })
 
   test('closes without reconnecting on unmount', () => {

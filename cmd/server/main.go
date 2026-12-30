@@ -69,6 +69,7 @@ func run() error {
 	}
 
 	hub := realtime.NewHub(cfg.BaseURL)
+	hub.SetTrustProxy(cfg.TrustProxy)
 	// Background jobs rest while nobody uses the app, so the free database can
 	// suspend its compute.
 	tracker := activity.NewTracker(hub)

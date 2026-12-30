@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"sync"
 	"time"
 
@@ -24,8 +25,14 @@ const (
 	// the session is checked again; a revoked one then gets no new socket.
 	maxAge = 30 * time.Minute
 	// maxConnsPerUser bounds the tabs one account keeps open; the oldest
-	// connection goes first.
+	// connection goes first. Demo accounts are shared by every visitor, so for
+	// them the bound is per account and client address.
 	maxConnsPerUser = 5
+	// StatusTooManyConns closes a connection dropped for the bound above. The
+	// browser waits before reconnecting, or else two visitors' tabs would evict
+	// each other in a loop.
+	StatusTooManyConns websocket.StatusCode = 4008
+	reasonTooManyConns                      = "terlalu banyak tab terbuka"
 )
 
 // Audience selects who receives an event, matched against the user as signed in
@@ -63,8 +70,13 @@ type Event struct {
 }
 
 type client struct {
-	user  auth.User
+	user auth.User
+	// key groups the connections the per-user bound counts together.
+	key   string
 	queue chan []byte
+	// evict is closed when a newer connection of the same key pushes this one
+	// out; the connection then ends with StatusTooManyConns.
+	evict chan struct{}
 	// seq orders the connections by age.
 	seq uint64
 	// drop ends the connection. It never blocks.
@@ -78,6 +90,7 @@ type Hub struct {
 	pingInterval time.Duration
 	timeout      time.Duration
 	maxAge       time.Duration
+	trustProxy   bool
 
 	mu      sync.Mutex
 	clients map[*client]struct{}
@@ -137,6 +150,12 @@ func (h *Hub) SetMaxAge(d time.Duration) {
 	h.maxAge = d
 }
 
+// SetTrustProxy makes the client address of demo connections come from
+// X-Forwarded-For (config.Config.TrustProxy). Call it before serving.
+func (h *Hub) SetTrustProxy(trust bool) {
+	h.trustProxy = trust
+}
+
 // ClientCount is the number of open connections.
 func (h *Hub) ClientCount() int {
 	h.mu.Lock()
@@ -161,7 +180,11 @@ func (h *Hub) serve(w http.ResponseWriter, r *http.Request) {
 
 	// Registered before the handshake is answered, so a browser that sees the
 	// connection open misses no later event.
-	c := &client{user: user, queue: make(chan []byte, queueSize), drop: cancel}
+	key := strconv.FormatInt(user.ID, 10)
+	if user.IsDemo {
+		key += "@" + auth.ClientIP(r, h.trustProxy)
+	}
+	c := &client{user: user, key: key, queue: make(chan []byte, queueSize), evict: make(chan struct{}), drop: cancel}
 	h.add(c)
 	defer h.remove(c)
 
@@ -180,6 +203,11 @@ func (h *Hub) serve(w http.ResponseWriter, r *http.Request) {
 	for {
 		select {
 		case <-ctx.Done():
+			return
+		case <-c.evict:
+			if err := conn.Close(StatusTooManyConns, reasonTooManyConns); err != nil {
+				log.Printf("realtime: close evicted connection: %v", err)
+			}
 			return
 		case <-expire.C:
 			// The browser reconnects, which checks the session again.
@@ -233,8 +261,8 @@ func (h *Hub) ping(ctx context.Context, conn *websocket.Conn, drop context.Cance
 	}
 }
 
-// add registers c and, when its user already has maxConnsPerUser connections,
-// drops the oldest of them.
+// add registers c and, when its key already has maxConnsPerUser connections,
+// evicts the oldest of them.
 func (h *Hub) add(c *client) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -243,7 +271,7 @@ func (h *Hub) add(c *client) {
 	var oldest *client
 	same := 0
 	for other := range h.clients {
-		if other.user.ID != c.user.ID {
+		if other.key != c.key {
 			continue
 		}
 		same++
@@ -253,7 +281,7 @@ func (h *Hub) add(c *client) {
 	}
 	if same >= maxConnsPerUser {
 		delete(h.clients, oldest)
-		oldest.drop()
+		close(oldest.evict)
 	}
 	h.clients[c] = struct{}{}
 }
