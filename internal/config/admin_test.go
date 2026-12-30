@@ -3,7 +3,7 @@ package config_test
 import (
 	"testing"
 
-	"github.com/YuuArr/meja-bantu/internal/config"
+	"github.com/YuuArr/sigap/internal/config"
 )
 
 func TestLoadAdminBootstrap(t *testing.T) {
@@ -18,7 +18,7 @@ func TestLoadAdminBootstrap(t *testing.T) {
 		"short password": {"a@contoh.test", "pendek", false},
 		"not an email":   {"pemilik", "kata-sandi-panjang", false},
 		// The nightly reset owns this domain.
-		"demo domain": {"admin@demo.mejabantu", "kata-sandi-panjang", false},
+		"demo domain": {"admin@demo.sigap", "kata-sandi-panjang", false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv("DATABASE_URL", "postgres://localhost/x")

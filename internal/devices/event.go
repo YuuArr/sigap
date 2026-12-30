@@ -3,7 +3,7 @@ package devices
 import (
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/realtime"
+	"github.com/YuuArr/sigap/internal/realtime"
 )
 
 // Ref is what an update needs to know about a device.

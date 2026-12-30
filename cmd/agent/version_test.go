@@ -12,7 +12,7 @@ func TestVersionCanBeSetAtBuildTime(t *testing.T) {
 		t.Skip("builds the agent")
 	}
 	out, err := exec.Command("go", "run",
-		"-ldflags", "-X github.com/YuuArr/meja-bantu/agent/client.Version=agent/9.9.9",
+		"-ldflags", "-X github.com/YuuArr/sigap/agent/client.Version=agent/9.9.9",
 		".", "help").CombinedOutput()
 	if err != nil {
 		t.Fatalf("go run: %v: %s", err, out)

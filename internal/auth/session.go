@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	cookieName      = "mb_session"
+	cookieName      = "sigap_session"
 	sessionLifetime = 7 * 24 * time.Hour
 	tokenBytes      = 32
 )

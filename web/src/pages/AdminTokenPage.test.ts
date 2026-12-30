@@ -4,7 +4,7 @@ import { agentCommand } from './AdminTokenPage'
 describe('agentCommand', () => {
   test('includes the server, token and division', () => {
     expect(agentCommand('https://meja.example', 'abc', 'SDM')).toBe(
-      'meja-bantu-agent.exe enroll --server https://meja.example --token abc --division SDM',
+      'sigap-agent.exe enroll --server https://meja.example --token abc --division SDM',
     )
   })
 

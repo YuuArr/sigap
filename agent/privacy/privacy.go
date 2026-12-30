@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/YuuArr/meja-bantu/agent/client"
+	"github.com/YuuArr/sigap/agent/client"
 )
 
 const (

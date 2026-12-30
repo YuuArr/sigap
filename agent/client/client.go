@@ -20,7 +20,7 @@ import (
 )
 
 // Version is sent as the User-Agent. Release builds set it from the tag with
-// -ldflags "-X github.com/YuuArr/meja-bantu/agent/client.Version=agent/1.2.3".
+// -ldflags "-X github.com/YuuArr/sigap/agent/client.Version=agent/1.2.3".
 var Version = "agent/0.1.0"
 
 const (

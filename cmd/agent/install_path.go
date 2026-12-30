@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	installDir = "MejaBantu"
-	installExe = "meja-bantu-agent.exe"
+	installDir = "Sigap"
+	installExe = "sigap-agent.exe"
 )
 
 // installTarget is where install-service puts the program: under

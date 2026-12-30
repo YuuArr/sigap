@@ -23,7 +23,7 @@ function MyDevice() {
   if (res.error?.status === 404) {
     return (
       <Empty title="Belum ada PC atas nama Anda">
-        Minta tim TI memasang agen Meja Bantu di PC Anda. Anda tetap bisa melaporkan masalah.
+        Minta tim TI memasang agen Sigap di PC Anda. Anda tetap bisa melaporkan masalah.
       </Empty>
     )
   }

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/YuuArr/meja-bantu/agent/client"
+	"github.com/YuuArr/sigap/agent/client"
 )
 
 func TestScrubRemovesUserPaths(t *testing.T) {

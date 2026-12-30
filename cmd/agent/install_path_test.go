@@ -11,14 +11,14 @@ func TestInstallTarget(t *testing.T) {
 		name, exe, programFiles, want string
 		copy                          bool
 	}{
-		{"from downloads", `C:\Users\budi\Downloads\meja-bantu-agent.exe`, `C:\Program Files`,
-			`C:\Program Files\MejaBantu\meja-bantu-agent.exe`, true},
+		{"from downloads", `C:\Users\budi\Downloads\sigap-agent.exe`, `C:\Program Files`,
+			`C:\Program Files\Sigap\sigap-agent.exe`, true},
 		{"trailing separator", `D:\agen.exe`, `C:\Program Files\`,
-			`C:\Program Files\MejaBantu\meja-bantu-agent.exe`, true},
-		{"already installed", `c:\program files\mejabantu\MEJA-BANTU-AGENT.EXE`, `C:\Program Files`,
-			`C:\Program Files\MejaBantu\meja-bantu-agent.exe`, false},
-		{"forward slashes", `C:/Program Files/MejaBantu/meja-bantu-agent.exe`, `C:\Program Files`,
-			`C:\Program Files\MejaBantu\meja-bantu-agent.exe`, false},
+			`C:\Program Files\Sigap\sigap-agent.exe`, true},
+		{"already installed", `c:\program files\sigap\SIGAP-AGENT.EXE`, `C:\Program Files`,
+			`C:\Program Files\Sigap\sigap-agent.exe`, false},
+		{"forward slashes", `C:/Program Files/Sigap/sigap-agent.exe`, `C:\Program Files`,
+			`C:\Program Files\Sigap\sigap-agent.exe`, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, copyNeeded, err := installTarget(tc.exe, tc.programFiles)
@@ -44,7 +44,7 @@ func TestCopyProgram(t *testing.T) {
 	if err := os.WriteFile(src, []byte("program"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	dst := filepath.Join(dir, "MejaBantu", "meja-bantu-agent.exe")
+	dst := filepath.Join(dir, "Sigap", "sigap-agent.exe")
 
 	if err := copyProgram(src, dst); err != nil {
 		t.Fatal(err)

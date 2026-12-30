@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/audit"
-	"github.com/YuuArr/meja-bantu/internal/config"
+	"github.com/YuuArr/sigap/internal/audit"
+	"github.com/YuuArr/sigap/internal/config"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -26,7 +26,7 @@ const (
 	// Demo login needs no password and every call writes rows, so all calls count.
 	maxDemoLogins   = 20
 	maxBodyBytes    = 4 << 10
-	demoEmailDomain = "@demo.mejabantu"
+	demoEmailDomain = "@demo.sigap"
 
 	msgBadRequest    = "Permintaan tidak valid."
 	msgTooManyLogins = "Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit."

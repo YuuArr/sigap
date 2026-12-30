@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/auth"
-	"github.com/YuuArr/meja-bantu/internal/config"
-	"github.com/YuuArr/meja-bantu/internal/httpapi"
-	"github.com/YuuArr/meja-bantu/internal/testutil"
+	"github.com/YuuArr/sigap/internal/auth"
+	"github.com/YuuArr/sigap/internal/config"
+	"github.com/YuuArr/sigap/internal/httpapi"
+	"github.com/YuuArr/sigap/internal/testutil"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -158,7 +158,7 @@ func TestMeWithoutValidSessionIs401(t *testing.T) {
 	h := app(pool, secureCfg)
 
 	expect(t, (&client{h: h}).do(http.MethodGet, "/api/me", ""), http.StatusUnauthorized)
-	forged := &client{h: h, cookie: &http.Cookie{Name: "mb_session", Value: "palsu"}}
+	forged := &client{h: h, cookie: &http.Cookie{Name: "sigap_session", Value: "palsu"}}
 	expect(t, forged.do(http.MethodGet, "/api/me", ""), http.StatusUnauthorized)
 }
 
@@ -198,7 +198,7 @@ func TestLoginSetsSecureCookie(t *testing.T) {
 		expect(t, rec, http.StatusOK)
 
 		ck := rec.Result().Cookies()[0]
-		if ck.Name != "mb_session" || !ck.HttpOnly || ck.SameSite != http.SameSiteLaxMode || ck.Secure != secure || ck.Path != "/" {
+		if ck.Name != "sigap_session" || !ck.HttpOnly || ck.SameSite != http.SameSiteLaxMode || ck.Secure != secure || ck.Path != "/" {
 			t.Fatalf("cookie = %+v", ck)
 		}
 		if ck.MaxAge != int((7 * 24 * time.Hour).Seconds()) {
@@ -267,7 +267,7 @@ func TestLogoutEndsSession(t *testing.T) {
 	rec := c.do(http.MethodPost, "/api/logout", "")
 
 	expect(t, rec, http.StatusNoContent)
-	if ck := rec.Result().Cookies()[0]; ck.Name != "mb_session" || ck.MaxAge >= 0 || !ck.HttpOnly || !ck.Secure {
+	if ck := rec.Result().Cookies()[0]; ck.Name != "sigap_session" || ck.MaxAge >= 0 || !ck.HttpOnly || !ck.Secure {
 		t.Fatalf("cookie not cleared: %+v", ck)
 	}
 	expect(t, c.do(http.MethodGet, "/api/me", ""), http.StatusUnauthorized)
@@ -313,7 +313,7 @@ func TestLoginRateLimitAfterFiveFailures(t *testing.T) {
 func TestDemoLogin(t *testing.T) {
 	pool := testutil.NewDB(t)
 	for _, role := range []string{"karyawan", "teknisi", "admin"} {
-		addUser(t, pool, role+"@demo.mejabantu", role, true)
+		addUser(t, pool, role+"@demo.sigap", role, true)
 	}
 	h := app(pool, secureCfg)
 
@@ -322,7 +322,7 @@ func TestDemoLogin(t *testing.T) {
 		rec := c.do(http.MethodPost, "/api/login/demo", `{"role":"`+role+`"}`)
 		expect(t, rec, http.StatusOK)
 		got := decode(t, rec)
-		if got.User.Email != role+"@demo.mejabantu" || got.User.Role != role || !got.User.IsDemo || got.CSRFToken == "" {
+		if got.User.Email != role+"@demo.sigap" || got.User.Role != role || !got.User.IsDemo || got.CSRFToken == "" {
 			t.Fatalf("got %+v", got)
 		}
 		c.cookie = rec.Result().Cookies()[0]
@@ -337,7 +337,7 @@ func TestDemoLogin(t *testing.T) {
 func TestDemoLoginMissingAccountIs404(t *testing.T) {
 	pool := testutil.NewDB(t)
 	// Same address but not a demo account: must not be handed out.
-	addUser(t, pool, "admin@demo.mejabantu", "admin", false)
+	addUser(t, pool, "admin@demo.sigap", "admin", false)
 	c := &client{h: app(pool, secureCfg)}
 
 	expect(t, c.do(http.MethodPost, "/api/login/demo", `{"role":"admin"}`), http.StatusNotFound)
@@ -346,7 +346,7 @@ func TestDemoLoginMissingAccountIs404(t *testing.T) {
 
 func TestDemoLoginDisabledWhenDemoOff(t *testing.T) {
 	pool := testutil.NewDB(t)
-	addUser(t, pool, "admin@demo.mejabantu", "admin", true)
+	addUser(t, pool, "admin@demo.sigap", "admin", true)
 	c := &client{h: app(pool, config.Config{CookieSecure: true})}
 
 	expect(t, c.do(http.MethodPost, "/api/login/demo", `{"role":"admin"}`), http.StatusNotFound)
@@ -367,7 +367,7 @@ func TestLoginWritesAudit(t *testing.T) {
 
 func TestDemoLoginRateLimit(t *testing.T) {
 	pool := testutil.NewDB(t)
-	addUser(t, pool, "admin@demo.mejabantu", "admin", true)
+	addUser(t, pool, "admin@demo.sigap", "admin", true)
 	c := &client{h: app(pool, secureCfg), ip: "203.0.113.5"}
 	body := `{"role":"admin"}`
 
@@ -383,7 +383,7 @@ func TestDemoLoginRateLimit(t *testing.T) {
 	}
 
 	// Password login has its own allowance, and so does another address.
-	expect(t, c.do(http.MethodPost, "/api/login", creds("admin@demo.mejabantu", password)), http.StatusOK)
+	expect(t, c.do(http.MethodPost, "/api/login", creds("admin@demo.sigap", password)), http.StatusOK)
 	c.ip = "203.0.113.6"
 	expect(t, c.do(http.MethodPost, "/api/login/demo", body), http.StatusOK)
 }

@@ -13,14 +13,14 @@ const (
 	fileSDDL = "O:BAD:PAI(A;;FA;;;SY)(A;;FA;;;BA)"
 )
 
-// ConfigPath is %ProgramData%\MejaBantu\agent.json.
+// ConfigPath is %ProgramData%\Sigap\agent.json.
 func ConfigPath() (string, error) {
 	// Asked from Windows, as the environment variable can be overridden.
 	base, err := windows.KnownFolderPath(windows.FOLDERID_ProgramData, 0)
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(base, "MejaBantu", "agent.json"), nil
+	return filepath.Join(base, "Sigap", "agent.json"), nil
 }
 
 // restrict needs an elevated process.

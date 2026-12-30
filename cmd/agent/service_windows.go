@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	serviceName = "MejaBantuAgent"
-	displayName = "Meja Bantu Agent"
+	serviceName = "SigapAgent"
+	displayName = "Sigap Agent"
 
 	eventID       = 1
 	restartDelay  = time.Minute
@@ -80,7 +80,7 @@ func (s *service) Execute(_ []string, requests <-chan svc.ChangeRequest, status 
 	}
 }
 
-// installService copies the program to %ProgramFiles%\MejaBantu, then
+// installService copies the program to %ProgramFiles%\Sigap, then
 // registers and starts the service from there. It runs as LocalSystem, so the
 // program must sit in a folder ordinary users cannot write to.
 func installService(private bool, out io.Writer) error {
@@ -106,7 +106,7 @@ func installService(private bool, out io.Writer) error {
 
 	s, err := manager.CreateService(serviceName, exe, mgr.Config{
 		DisplayName: displayName,
-		Description: "Melaporkan kondisi PC ini ke server Meja Bantu.",
+		Description: "Melaporkan kondisi PC ini ke server Sigap.",
 		StartType:   mgr.StartAutomatic,
 	}, "run", "--privacy="+strconv.FormatBool(private))
 	if err != nil {

@@ -55,10 +55,10 @@ export function Layout() {
       <aside className="sidebar">
         <NavLink to={user.role === 'karyawan' ? '/saya' : '/'} className="brand">
           <span className="brand__mark" aria-hidden="true">
-            MB
+            S
           </span>
           <span className="brand__name">
-            Meja Bantu
+            Sigap
             <span className="brand__org">{user.isDemo ? 'PT Sinar Nusantara' : 'Helpdesk TI'}</span>
           </span>
         </NavLink>

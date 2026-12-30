@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/YuuArr/meja-bantu/internal/httpapi"
-	"github.com/YuuArr/meja-bantu/internal/testutil"
+	"github.com/YuuArr/sigap/internal/httpapi"
+	"github.com/YuuArr/sigap/internal/testutil"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

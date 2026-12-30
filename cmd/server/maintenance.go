@@ -5,9 +5,9 @@ import (
 	"log"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/audit"
-	"github.com/YuuArr/meja-bantu/internal/auth"
-	"github.com/YuuArr/meja-bantu/internal/devices"
+	"github.com/YuuArr/sigap/internal/audit"
+	"github.com/YuuArr/sigap/internal/auth"
+	"github.com/YuuArr/sigap/internal/devices"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

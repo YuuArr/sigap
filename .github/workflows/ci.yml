@@ -13,14 +13,14 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: mejabantu_test
+          POSTGRES_DB: sigap_test
         ports:
           - 5432:5432
         options: >-
           --health-cmd pg_isready --health-interval 5s
           --health-timeout 5s --health-retries 10
     env:
-      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/mejabantu_test
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sigap_test
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -55,14 +55,14 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: mejabantu_test
+          POSTGRES_DB: sigap_test
         ports:
           - 5432:5432
         options: >-
           --health-cmd pg_isready --health-interval 5s
           --health-timeout 5s --health-retries 10
     env:
-      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/mejabantu_test
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sigap_test
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -91,4 +91,4 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go vet ./agent/... ./cmd/agent
-      - run: go build -o meja-bantu-agent.exe ./cmd/agent
+      - run: go build -o sigap-agent.exe ./cmd/agent

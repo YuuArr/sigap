@@ -1,4 +1,4 @@
-# Arsitektur Meja Bantu (tahap 1)
+# Arsitektur Sigap (tahap 1)
 
 ## Diagram
 

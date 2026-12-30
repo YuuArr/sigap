@@ -5,7 +5,7 @@ urutannya, karena setiap langkah memakai hasil langkah sebelumnya.
 
 Siapkan dulu:
 
-- Akun GitHub, dengan kode proyek ini sudah ada di repo `meja-bantu` (branch `main`).
+- Akun GitHub, dengan kode proyek ini sudah ada di repo `sigap` (branch `main`).
 - Laptop Windows (untuk memasang agen).
 - Tempat menyimpan catatan rahasia, misalnya pengelola kata sandi. **Jangan
   pernah menaruh nilai rahasia di dalam repo.**
@@ -13,7 +13,7 @@ Siapkan dulu:
 ## 1. Buat database di Neon
 
 1. Buka https://neon.com lalu daftar (bisa pakai akun GitHub). Tidak perlu kartu.
-2. Buat project baru. Nama: `meja-bantu`. Versi PostgreSQL: 16. Region: Singapore.
+2. Buat project baru. Nama: `sigap`. Versi PostgreSQL: 16. Region: Singapore.
 3. Klik tombol **Connect**. Matikan pilihan **Connection pooling**.
 4. Salin **connection string**. Bentuknya seperti
    `postgresql://pengguna:sandi@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`.
@@ -48,7 +48,7 @@ diperlukan untuk mendaftarkan laptop. Akun demo tidak bisa melakukannya.
 ### Pasang lewat Blueprint
 
 1. Buka https://render.com lalu daftar dengan GitHub.
-2. Klik **New** lalu **Blueprint**, pilih repo `meja-bantu`. Render membaca
+2. Klik **New** lalu **Blueprint**, pilih repo `sigap`. Render membaca
    berkas `render.yaml`.
 3. Isi nilai yang diminta:
 
@@ -56,7 +56,7 @@ diperlukan untuk mendaftarkan laptop. Akun demo tidak bisa melakukannya.
    |---|---|
    | `DATABASE_URL` | connection string dari Neon |
    | `SESSION_KEY` | teks acak tadi |
-   | `BASE_URL` | `https://meja-bantu.onrender.com` |
+   | `BASE_URL` | `https://sigap.onrender.com` |
    | `ADMIN_EMAIL` | email kamu |
    | `ADMIN_PASSWORD` | sandi admin kamu |
 
@@ -92,7 +92,7 @@ Layanan gratis Render tidur setelah 15 menit tanpa pengunjung.
 
 1. Di GitHub, buka repo > **Settings** > **Secrets and variables** > **Actions**
    > tab **Variables** > **New repository variable**.
-2. Name: `BASE_URL`. Value: alamat layanan, misalnya `https://meja-bantu.onrender.com`.
+2. Name: `BASE_URL`. Value: alamat layanan, misalnya `https://sigap.onrender.com`.
 3. Buka tab **Actions** > **Keep alive** > **Run workflow** untuk mengetes.
    Hasilnya harus hijau.
 
@@ -121,7 +121,7 @@ git push origin v0.1.0
 ```
 
 Buka tab **Actions** dan tunggu **Release agent** hijau. Di halaman **Releases**
-akan ada `meja-bantu-agent.exe` dan `meja-bantu-agent.exe.sha256`.
+akan ada `sigap-agent.exe` dan `sigap-agent.exe.sha256`.
 
 ## 5. Pasang agen di laptop Windows
 
@@ -129,8 +129,8 @@ akan ada `meja-bantu-agent.exe` dan `meja-bantu-agent.exe.sha256`.
 2. Cek keutuhan berkas di PowerShell (dari folder Downloads):
 
    ```powershell
-   Get-FileHash .\meja-bantu-agent.exe -Algorithm SHA256
-   Get-Content .\meja-bantu-agent.exe.sha256
+   Get-FileHash .\sigap-agent.exe -Algorithm SHA256
+   Get-Content .\sigap-agent.exe.sha256
    ```
 
    Kedua deretan huruf dan angka harus sama (huruf besar/kecil tidak masalah).
@@ -140,11 +140,11 @@ akan ada `meja-bantu-agent.exe` dan `meja-bantu-agent.exe.sha256`.
 
    ```powershell
    cd "$HOME\Downloads"
-   Unblock-File .\meja-bantu-agent.exe
+   Unblock-File .\sigap-agent.exe
    ```
 
    Tidak perlu menyalin program sendiri. Langkah 7 (`install-service`) menyalinnya
-   ke `C:\Program Files\MejaBantu\meja-bantu-agent.exe` dan mendaftarkan layanan
+   ke `C:\Program Files\Sigap\sigap-agent.exe` dan mendaftarkan layanan
    dari sana. Layanan berjalan dengan hak tertinggi, jadi programnya harus ada di
    folder yang tidak bisa diubah pengguna biasa, bukan di Downloads.
 5. Buat token: buka `ALAMAT/masuk`, masuk dengan **email dan sandi admin kamu**
@@ -154,16 +154,16 @@ akan ada `meja-bantu-agent.exe` dan `meja-bantu-agent.exe.sha256`.
    terlihat di demo publik:
 
    ```powershell
-   .\meja-bantu-agent.exe enroll --server https://meja-bantu.onrender.com --token TOKEN_KAMU --division Operasional --alias "Laptop Admin"
+   .\sigap-agent.exe enroll --server https://sigap.onrender.com --token TOKEN_KAMU --division Operasional --alias "Laptop Admin"
    ```
 
 7. Pasang sebagai layanan agar jalan otomatis saat laptop menyala:
 
    ```powershell
-   .\meja-bantu-agent.exe install-service
+   .\sigap-agent.exe install-service
    ```
 
-   Program disalin ke `C:\Program Files\MejaBantu\`. Setelah itu berkas di
+   Program disalin ke `C:\Program Files\Sigap\`. Setelah itu berkas di
    Downloads boleh dihapus. Untuk memperbarui agen, jalankan dulu
    `uninstall-service` (lihat bagian 6), lalu `install-service` dari berkas baru.
 
@@ -180,11 +180,11 @@ yang lama akan tetap terdaftar sebagai Offline.
 PowerShell sebagai Administrator:
 
 ```powershell
-cd "C:\Program Files\MejaBantu"
-.\meja-bantu-agent.exe uninstall-service
+cd "C:\Program Files\Sigap"
+.\sigap-agent.exe uninstall-service
 cd \
-Remove-Item -Recurse -Force "C:\Program Files\MejaBantu"
-Remove-Item -Recurse -Force "$env:ProgramData\MejaBantu"
+Remove-Item -Recurse -Force "C:\Program Files\Sigap"
+Remove-Item -Recurse -Force "$env:ProgramData\Sigap"
 ```
 
 Baris terakhir menghapus kunci agen. Perangkatnya masih tercatat di server
@@ -208,7 +208,7 @@ sebagai Offline (tahap 1 belum punya tombol hapus perangkat).
 | `Gagal: ... (jalankan sebagai Administrator)` | Buka Terminal (Admin). |
 | `Gagal: PC ini belum terdaftar` | Jalankan `enroll` dulu. |
 | `Gagal: argumen tidak dikenal: "false"` | Tulis `--privacy=false` (pakai tanda sama dengan). |
-| Laptop tampil **Offline** | Cek layanan: `Get-Service MejaBantuAgent`. Kalau berhenti: `Start-Service MejaBantuAgent`. Lihat pesan di **Event Viewer** > **Windows Logs** > **Application**, sumber `MejaBantuAgent`. |
+| Laptop tampil **Offline** | Cek layanan: `Get-Service SigapAgent`. Kalau berhenti: `Start-Service SigapAgent`. Lihat pesan di **Event Viewer** > **Windows Logs** > **Application**, sumber `SigapAgent`. |
 | Windows SmartScreen atau antivirus menahan program | Programnya belum ditandatangani. Pastikan hash cocok, lalu izinkan. |
 | Workflow **Keep alive** dilewati (skipped) | Variabel repo `BASE_URL` belum dibuat. |
 | Workflow **Release agent** gagal | Tag harus berbentuk `v1.2.3` dan belum pernah dirilis. |

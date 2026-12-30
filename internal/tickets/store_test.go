@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/YuuArr/meja-bantu/internal/auth"
-	"github.com/YuuArr/meja-bantu/internal/testutil"
-	"github.com/YuuArr/meja-bantu/internal/tickets"
+	"github.com/YuuArr/sigap/internal/auth"
+	"github.com/YuuArr/sigap/internal/testutil"
+	"github.com/YuuArr/sigap/internal/tickets"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

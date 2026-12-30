@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/YuuArr/meja-bantu/internal/audit"
-	"github.com/YuuArr/meja-bantu/internal/auth"
+	"github.com/YuuArr/sigap/internal/audit"
+	"github.com/YuuArr/sigap/internal/auth"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

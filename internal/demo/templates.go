@@ -1,6 +1,6 @@
 package demo
 
-import "github.com/YuuArr/meja-bantu/internal/tickets"
+import "github.com/YuuArr/sigap/internal/tickets"
 
 // templates are the problems demo employees report.
 var templates = []tickets.NewTicket{

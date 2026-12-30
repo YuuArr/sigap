@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/agent/client"
+	"github.com/YuuArr/sigap/agent/client"
 	"github.com/shirou/gopsutil/v4/cpu"
 	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/host"

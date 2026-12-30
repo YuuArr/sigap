@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/audit"
-	"github.com/YuuArr/meja-bantu/internal/testutil"
+	"github.com/YuuArr/sigap/internal/audit"
+	"github.com/YuuArr/sigap/internal/testutil"
 )
 
 func TestLogStoresEntry(t *testing.T) {

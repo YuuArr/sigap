@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/devices"
-	"github.com/YuuArr/meja-bantu/internal/testutil"
+	"github.com/YuuArr/sigap/internal/devices"
+	"github.com/YuuArr/sigap/internal/testutil"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/auth"
-	"github.com/YuuArr/meja-bantu/internal/realtime"
+	"github.com/YuuArr/sigap/internal/auth"
+	"github.com/YuuArr/sigap/internal/realtime"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

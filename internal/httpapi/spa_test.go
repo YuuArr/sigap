@@ -8,11 +8,11 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/YuuArr/meja-bantu/internal/config"
-	"github.com/YuuArr/meja-bantu/internal/httpapi"
+	"github.com/YuuArr/sigap/internal/config"
+	"github.com/YuuArr/sigap/internal/httpapi"
 )
 
-const indexHTML = `<!doctype html><title>Meja Bantu</title><div id="root"></div>`
+const indexHTML = `<!doctype html><title>Sigap</title><div id="root"></div>`
 
 func staticFS() fstest.MapFS {
 	return fstest.MapFS{

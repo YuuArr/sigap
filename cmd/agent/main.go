@@ -1,4 +1,4 @@
-// Command agent is the Meja Bantu PC agent: it enrolls a PC and reports its
+// Command agent is the Sigap PC agent: it enrolls a PC and reports its
 // health to the server. It only makes outbound HTTPS requests.
 package main
 
@@ -15,21 +15,21 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/YuuArr/meja-bantu/agent/client"
-	"github.com/YuuArr/meja-bantu/agent/collect"
-	"github.com/YuuArr/meja-bantu/agent/privacy"
+	"github.com/YuuArr/sigap/agent/client"
+	"github.com/YuuArr/sigap/agent/collect"
+	"github.com/YuuArr/sigap/agent/privacy"
 )
 
 const maxNameLen = 64
 
 // A variable because client.Version is stamped at build time.
-var usage = `Agen Meja Bantu (` + client.Version + `)
+var usage = `Agen Sigap (` + client.Version + `)
 
 Pemakaian:
-  meja-bantu-agent enroll --server https://... --token TOKEN [--division NAMA] [--alias NAMA] [--privacy=false]
-  meja-bantu-agent run [--privacy=false]
-  meja-bantu-agent install-service [--privacy=false]
-  meja-bantu-agent uninstall-service
+  sigap-agent enroll --server https://... --token TOKEN [--division NAMA] [--alias NAMA] [--privacy=false]
+  sigap-agent run [--privacy=false]
+  sigap-agent install-service [--privacy=false]
+  sigap-agent uninstall-service
 
 Mode privasi aktif secara bawaan: nama komputer diganti alias dan nama pengguna
 disamarkan. Di Windows, jalankan sebagai Administrator.

@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/agentapi"
-	"github.com/YuuArr/meja-bantu/internal/auth"
-	"github.com/YuuArr/meja-bantu/internal/config"
-	"github.com/YuuArr/meja-bantu/internal/httpapi"
-	"github.com/YuuArr/meja-bantu/internal/realtime"
-	"github.com/YuuArr/meja-bantu/internal/testutil"
+	"github.com/YuuArr/sigap/internal/agentapi"
+	"github.com/YuuArr/sigap/internal/auth"
+	"github.com/YuuArr/sigap/internal/config"
+	"github.com/YuuArr/sigap/internal/httpapi"
+	"github.com/YuuArr/sigap/internal/realtime"
+	"github.com/YuuArr/sigap/internal/testutil"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

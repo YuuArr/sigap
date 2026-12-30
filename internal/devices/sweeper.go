@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/realtime"
+	"github.com/YuuArr/sigap/internal/realtime"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/auth"
+	"github.com/YuuArr/sigap/internal/auth"
 	"github.com/coder/websocket"
 )
 

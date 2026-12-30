@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/devices"
-	"github.com/YuuArr/meja-bantu/internal/realtime"
-	"github.com/YuuArr/meja-bantu/internal/testutil"
+	"github.com/YuuArr/sigap/internal/devices"
+	"github.com/YuuArr/sigap/internal/realtime"
+	"github.com/YuuArr/sigap/internal/testutil"
 )
 
 type recorder struct{ events []realtime.Event }

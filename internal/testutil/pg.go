@@ -9,7 +9,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/YuuArr/meja-bantu/internal/db"
+	"github.com/YuuArr/sigap/internal/db"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

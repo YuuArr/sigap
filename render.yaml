@@ -2,7 +2,7 @@
 # dashboard by the owner and never stored in the repository.
 services:
   - type: web
-    name: meja-bantu
+    name: sigap
     runtime: docker
     plan: free
     region: singapore

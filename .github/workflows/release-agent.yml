@@ -29,12 +29,12 @@ jobs:
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "tag must look like v1.2.3"; exit 1; }
           go build -trimpath \
-            -ldflags "-s -w -X github.com/YuuArr/meja-bantu/agent/client.Version=agent/${TAG#v}" \
-            -o meja-bantu-agent.exe ./cmd/agent
-          sha256sum meja-bantu-agent.exe > meja-bantu-agent.exe.sha256
+            -ldflags "-s -w -X github.com/YuuArr/sigap/agent/client.Version=agent/${TAG#v}" \
+            -o sigap-agent.exe ./cmd/agent
+          sha256sum sigap-agent.exe > sigap-agent.exe.sha256
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh release create "$TAG" meja-bantu-agent.exe meja-bantu-agent.exe.sha256
-          --verify-tag --title "Meja Bantu Agent $TAG" --generate-notes
+          gh release create "$TAG" sigap-agent.exe sigap-agent.exe.sha256
+          --verify-tag --title "Sigap Agent $TAG" --generate-notes

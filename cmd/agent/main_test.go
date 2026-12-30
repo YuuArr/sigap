@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/YuuArr/meja-bantu/agent/client"
+	"github.com/YuuArr/sigap/agent/client"
 )
 
 func runCLI(t *testing.T, args ...string) (int, string) {

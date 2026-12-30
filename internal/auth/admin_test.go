@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/YuuArr/meja-bantu/internal/auth"
-	"github.com/YuuArr/meja-bantu/internal/testutil"
+	"github.com/YuuArr/sigap/internal/auth"
+	"github.com/YuuArr/sigap/internal/testutil"
 )
 
 func TestEnsureAdminCreatesRealAdminOnce(t *testing.T) {

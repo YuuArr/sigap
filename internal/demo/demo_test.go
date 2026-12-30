@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/devices"
-	"github.com/YuuArr/meja-bantu/internal/realtime"
-	"github.com/YuuArr/meja-bantu/internal/testutil"
+	"github.com/YuuArr/sigap/internal/devices"
+	"github.com/YuuArr/sigap/internal/realtime"
+	"github.com/YuuArr/sigap/internal/testutil"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -73,9 +73,9 @@ func TestSeedCreates40PCsIn4Divisions(t *testing.T) {
 		AND division IN ('Keuangan','Pemasaran','Operasional','SDM') GROUP BY division HAVING count(*) = 10) x`)
 	expect(t, pool, 15, `SELECT count(*) FROM users WHERE is_demo AND email = lower(email)`)
 	expect(t, pool, 13, `SELECT count(*) FROM users WHERE is_demo AND role = 'karyawan'`)
-	expect(t, pool, 3, `SELECT count(*) FROM users WHERE is_demo AND email = role || '@demo.mejabantu'`)
+	expect(t, pool, 3, `SELECT count(*) FROM users WHERE is_demo AND email = role || '@demo.sigap'`)
 	expect(t, pool, 1, `SELECT count(*) FROM devices d JOIN users u ON u.id = d.owner_user_id
-		WHERE d.is_simulated AND u.email = 'karyawan@demo.mejabantu'`)
+		WHERE d.is_simulated AND u.email = 'karyawan@demo.sigap'`)
 	expect(t, pool, 25, `SELECT count(*) FROM tickets WHERE is_demo`)
 	expect(t, pool, 4, `SELECT count(DISTINCT status) FROM tickets WHERE is_demo`)
 	expect(t, pool, 0, `SELECT count(*) FROM tickets t JOIN users u ON u.id = t.requester_id

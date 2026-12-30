@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/devices"
+	"github.com/YuuArr/sigap/internal/devices"
 )
 
 var now = time.Date(2026, 1, 15, 9, 0, 0, 0, time.UTC)

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/activity"
-	"github.com/YuuArr/meja-bantu/internal/realtime"
-	"github.com/YuuArr/meja-bantu/internal/testutil"
+	"github.com/YuuArr/sigap/internal/activity"
+	"github.com/YuuArr/sigap/internal/realtime"
+	"github.com/YuuArr/sigap/internal/testutil"
 )
 
 func TestStartDemoSurvivesSeedFailure(t *testing.T) {

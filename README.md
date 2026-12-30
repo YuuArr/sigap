@@ -1,14 +1,14 @@
-# Meja Bantu
+# Sigap
 
 A small IT support tool in the style of the ones companies run: a helpdesk
 with tickets, plus live health monitoring of Windows PCs through a lightweight
-agent. The interface is in Bahasa Indonesia ("meja bantu" means "help desk").
+agent. The interface is in Bahasa Indonesia ("sigap" means "quick to respond").
 
 I built it as a portfolio project for IT Support, Technical Support and
 Application Support roles, and to practise the backend side: Go, PostgreSQL,
 deployment and troubleshooting. It is not a commercial or multi-tenant product.
 
-**Live demo:** https://meja-bantu.onrender.com (coming soon)
+**Live demo:** https://sigap.onrender.com (coming soon)
 
 ![Technician dashboard with PC status by division and open tickets](docs/img/dashboard.png)
 
@@ -74,10 +74,10 @@ are in [docs/arsitektur.md](docs/arsitektur.md) (Indonesian).
 Needs Go (see `go.mod`), Node 22 and PostgreSQL 16.
 
 ```sh
-createdb mejabantu
+createdb sigap
 npm --prefix web ci
 
-export DATABASE_URL='postgres://postgres:postgres@localhost:5432/mejabantu'
+export DATABASE_URL='postgres://postgres:postgres@localhost:5432/sigap'
 export SESSION_KEY='change-me-to-at-least-32-random-characters'
 export DEMO_ENABLED=true
 export COOKIE_SECURE=false   # plain HTTP on localhost only
@@ -105,8 +105,8 @@ npm --prefix web run dev     # second terminal: dashboard with hot reload
 ## Tests
 
 ```sh
-createdb mejabantu_test
-export TEST_DATABASE_URL='postgres://postgres:postgres@localhost:5432/mejabantu_test'
+createdb sigap_test
+export TEST_DATABASE_URL='postgres://postgres:postgres@localhost:5432/sigap_test'
 go test ./...                  # database tests are skipped without the variable
 npm --prefix web test
 npm --prefix web run typecheck
@@ -116,17 +116,17 @@ npm --prefix web run e2e
 
 ## Installing the agent
 
-Download `meja-bantu-agent.exe` from the repository's Releases page and verify
+Download `sigap-agent.exe` from the repository's Releases page and verify
 its SHA-256. In an Administrator terminal in the download folder:
 
 ```powershell
-.\meja-bantu-agent.exe enroll --server https://YOUR-SERVER --token TOKEN --alias "Laptop A"
-.\meja-bantu-agent.exe install-service
+.\sigap-agent.exe enroll --server https://YOUR-SERVER --token TOKEN --alias "Laptop A"
+.\sigap-agent.exe install-service
 ```
 
 The token comes from `/admin/token`, signed in with your own admin account.
 `install-service` copies the program to
-`%ProgramFiles%\MejaBantu\meja-bantu-agent.exe` and registers the service from
+`%ProgramFiles%\Sigap\sigap-agent.exe` and registers the service from
 there: the service runs as LocalSystem, so it must not run from a folder
 ordinary users can write to. The downloaded file can be deleted afterwards.
 The step-by-step guide, including deployment, is [docs/panduan.md](docs/panduan.md) (Indonesian).

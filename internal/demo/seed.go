@@ -11,8 +11,8 @@ import (
 	mrand "math/rand/v2"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/auth"
-	"github.com/YuuArr/meja-bantu/internal/devices"
+	"github.com/YuuArr/sigap/internal/auth"
+	"github.com/YuuArr/sigap/internal/devices"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -48,21 +48,21 @@ type person struct {
 // people starts with the three demo logins. The demo karyawan and the twelve
 // employees after them each own one PC.
 var people = []person{
-	{"karyawan@demo.mejabantu", "Sari Wulandari", roleEmployee, "Keuangan"},
-	{"teknisi@demo.mejabantu", "Budi Santoso", "teknisi", "Operasional"},
-	{"admin@demo.mejabantu", "Ratna Kusumawati", "admin", "Operasional"},
-	{"andi.pratama@demo.mejabantu", "Andi Pratama", roleEmployee, "Keuangan"},
-	{"dewi.lestari@demo.mejabantu", "Dewi Lestari", roleEmployee, "Keuangan"},
-	{"rizky.ramadhan@demo.mejabantu", "Rizky Ramadhan", roleEmployee, "Keuangan"},
-	{"putri.anggraini@demo.mejabantu", "Putri Anggraini", roleEmployee, "Pemasaran"},
-	{"agus.setiawan@demo.mejabantu", "Agus Setiawan", roleEmployee, "Pemasaran"},
-	{"maya.sari@demo.mejabantu", "Maya Sari", roleEmployee, "Pemasaran"},
-	{"hendra.gunawan@demo.mejabantu", "Hendra Gunawan", roleEmployee, "Operasional"},
-	{"fitri.handayani@demo.mejabantu", "Fitri Handayani", roleEmployee, "Operasional"},
-	{"yoga.saputra@demo.mejabantu", "Yoga Saputra", roleEmployee, "Operasional"},
-	{"nadia.rahmawati@demo.mejabantu", "Nadia Rahmawati", roleEmployee, "SDM"},
-	{"dimas.nugroho@demo.mejabantu", "Dimas Nugroho", roleEmployee, "SDM"},
-	{"lina.marlina@demo.mejabantu", "Lina Marlina", roleEmployee, "SDM"},
+	{"karyawan@demo.sigap", "Sari Wulandari", roleEmployee, "Keuangan"},
+	{"teknisi@demo.sigap", "Budi Santoso", "teknisi", "Operasional"},
+	{"admin@demo.sigap", "Ratna Kusumawati", "admin", "Operasional"},
+	{"andi.pratama@demo.sigap", "Andi Pratama", roleEmployee, "Keuangan"},
+	{"dewi.lestari@demo.sigap", "Dewi Lestari", roleEmployee, "Keuangan"},
+	{"rizky.ramadhan@demo.sigap", "Rizky Ramadhan", roleEmployee, "Keuangan"},
+	{"putri.anggraini@demo.sigap", "Putri Anggraini", roleEmployee, "Pemasaran"},
+	{"agus.setiawan@demo.sigap", "Agus Setiawan", roleEmployee, "Pemasaran"},
+	{"maya.sari@demo.sigap", "Maya Sari", roleEmployee, "Pemasaran"},
+	{"hendra.gunawan@demo.sigap", "Hendra Gunawan", roleEmployee, "Operasional"},
+	{"fitri.handayani@demo.sigap", "Fitri Handayani", roleEmployee, "Operasional"},
+	{"yoga.saputra@demo.sigap", "Yoga Saputra", roleEmployee, "Operasional"},
+	{"nadia.rahmawati@demo.sigap", "Nadia Rahmawati", roleEmployee, "SDM"},
+	{"dimas.nugroho@demo.sigap", "Dimas Nugroho", roleEmployee, "SDM"},
+	{"lina.marlina@demo.sigap", "Lina Marlina", roleEmployee, "SDM"},
 }
 
 // The problem PCs, by position in creation order. No PC has two problems.

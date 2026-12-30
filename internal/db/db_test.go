@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/internal/db"
-	"github.com/YuuArr/meja-bantu/internal/testutil"
+	"github.com/YuuArr/sigap/internal/db"
+	"github.com/YuuArr/sigap/internal/testutil"
 )
 
 func TestOpenRunsMigrations(t *testing.T) {

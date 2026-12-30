@@ -25,7 +25,7 @@ const (
 // placeholderHTML is served when the binary was built without the frontend
 // (npm --prefix web run build was not run before go build).
 const placeholderHTML = `<!doctype html>
-<html lang="id"><head><meta charset="utf-8"><title>Meja Bantu</title></head>
+<html lang="id"><head><meta charset="utf-8"><title>Sigap</title></head>
 <body><h1>Frontend belum dibangun</h1>
 <p>Jalankan <code>npm --prefix web ci &amp;&amp; npm --prefix web run build</code>, lalu bangun ulang server.</p>
 </body></html>`

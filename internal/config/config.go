@@ -13,7 +13,7 @@ const (
 	defaultPort      = "8080"
 	minSessionKeyLen = 32
 	minAdminPassLen  = 12
-	demoEmailDomain  = "@demo.mejabantu"
+	demoEmailDomain  = "@demo.sigap"
 )
 
 type Config struct {

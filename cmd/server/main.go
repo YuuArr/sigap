@@ -1,4 +1,4 @@
-// Command server runs the Meja Bantu web server.
+// Command server runs the Sigap web server.
 package main
 
 import (
@@ -14,15 +14,15 @@ import (
 	"time"
 	_ "time/tzdata" // The distroless image has no zone database.
 
-	"github.com/YuuArr/meja-bantu/internal/activity"
-	"github.com/YuuArr/meja-bantu/internal/auth"
-	"github.com/YuuArr/meja-bantu/internal/config"
-	"github.com/YuuArr/meja-bantu/internal/db"
-	"github.com/YuuArr/meja-bantu/internal/demo"
-	"github.com/YuuArr/meja-bantu/internal/devices"
-	"github.com/YuuArr/meja-bantu/internal/httpapi"
-	"github.com/YuuArr/meja-bantu/internal/realtime"
-	"github.com/YuuArr/meja-bantu/web"
+	"github.com/YuuArr/sigap/internal/activity"
+	"github.com/YuuArr/sigap/internal/auth"
+	"github.com/YuuArr/sigap/internal/config"
+	"github.com/YuuArr/sigap/internal/db"
+	"github.com/YuuArr/sigap/internal/demo"
+	"github.com/YuuArr/sigap/internal/devices"
+	"github.com/YuuArr/sigap/internal/httpapi"
+	"github.com/YuuArr/sigap/internal/realtime"
+	"github.com/YuuArr/sigap/web"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

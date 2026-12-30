@@ -55,9 +55,9 @@ export function LoginPage() {
       <div className="login__intro">
         <div className="brand">
           <span className="brand__mark" aria-hidden="true">
-            MB
+            S
           </span>
-          <span className="brand__name">Meja Bantu</span>
+          <span className="brand__name">Sigap</span>
         </div>
         <h1 className="login__title">Helpdesk dan pemantauan PC untuk tim TI.</h1>
         <p className="login__lead">

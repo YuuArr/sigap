@@ -11,7 +11,7 @@ const MAX_DAYS = 365
 /** agentCommand is the line the admin runs on the Windows PC. */
 export function agentCommand(origin: string, token: string, division: string): string {
   const div = division ? ` --division ${division}` : ''
-  return `meja-bantu-agent.exe enroll --server ${origin} --token ${token}${div}`
+  return `sigap-agent.exe enroll --server ${origin} --token ${token}${div}`
 }
 
 function CopyBox({ text }: { text: string }) {
@@ -62,7 +62,7 @@ export function AdminTokenPage() {
 
   return (
     <>
-      <PageHead title="Daftarkan PC" sub="Buat token sekali pakai untuk memasang agen Meja Bantu di PC Windows." />
+      <PageHead title="Daftarkan PC" sub="Buat token sekali pakai untuk memasang agen Sigap di PC Windows." />
       <div className="token-page">
         <form className="panel panel__body form-grid" onSubmit={submit}>
           <h2>Token baru</h2>
@@ -123,11 +123,11 @@ export function AdminTokenPage() {
               Token hanya ditampilkan sekali. Salin sekarang; setelah halaman ini ditutup token tidak bisa dilihat lagi.
             </p>
             <p>
-              Jalankan di PC Windows, di terminal Administrator, dari folder <code>C:\Program Files\MejaBantu</code>:
+              Jalankan di PC Windows, di terminal Administrator, dari folder <code>C:\Program Files\Sigap</code>:
             </p>
             <CopyBox text={agentCommand(window.location.origin, created.token.token, created.division)} />
             <p>Lalu pasang sebagai layanan agar berjalan saat PC menyala:</p>
-            <CopyBox text="meja-bantu-agent.exe install-service" />
+            <CopyBox text="sigap-agent.exe install-service" />
             <p className="panel__note">Berlaku sampai {formatDateTime(created.token.expiresAt)}.</p>
           </section>
         )}

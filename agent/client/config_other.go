@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-// ConfigPath is $XDG_CONFIG_HOME (or ~/.config)/meja-bantu/agent.json.
+// ConfigPath is $XDG_CONFIG_HOME (or ~/.config)/sigap/agent.json.
 func ConfigPath() (string, error) {
 	base := os.Getenv("XDG_CONFIG_HOME")
 	if base == "" {
@@ -17,7 +17,7 @@ func ConfigPath() (string, error) {
 		}
 		base = filepath.Join(home, ".config")
 	}
-	return filepath.Join(base, "meja-bantu", "agent.json"), nil
+	return filepath.Join(base, "sigap", "agent.json"), nil
 }
 
 func restrict(path string, dir bool) error {

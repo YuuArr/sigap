@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/YuuArr/meja-bantu/internal/config"
+	"github.com/YuuArr/sigap/internal/config"
 )
 
 const testKey = "0123456789abcdef0123456789abcdef"

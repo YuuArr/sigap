@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/YuuArr/meja-bantu/agent/client"
-	"github.com/YuuArr/meja-bantu/agent/collect"
-	"github.com/YuuArr/meja-bantu/agent/privacy"
-	"github.com/YuuArr/meja-bantu/internal/devices"
+	"github.com/YuuArr/sigap/agent/client"
+	"github.com/YuuArr/sigap/agent/collect"
+	"github.com/YuuArr/sigap/agent/privacy"
+	"github.com/YuuArr/sigap/internal/devices"
 )
 
 func newServer(t *testing.T, h http.HandlerFunc) *client.Client {
@@ -274,7 +274,7 @@ func TestConfigRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	path, err := client.ConfigPath()
-	if err != nil || path != filepath.Join(dir, "meja-bantu", "agent.json") {
+	if err != nil || path != filepath.Join(dir, "sigap", "agent.json") {
 		t.Fatalf("path = %q, %v", path, err)
 	}
 	// An older, readable file must not keep its permissions.

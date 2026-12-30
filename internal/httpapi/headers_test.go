@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/YuuArr/meja-bantu/internal/config"
-	"github.com/YuuArr/meja-bantu/internal/httpapi"
+	"github.com/YuuArr/sigap/internal/config"
+	"github.com/YuuArr/sigap/internal/httpapi"
 )
 
 func serveReq(h http.Handler, req *http.Request) *httptest.ResponseRecorder {

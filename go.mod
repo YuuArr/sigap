@@ -1,4 +1,4 @@
-module github.com/YuuArr/meja-bantu
+module github.com/YuuArr/sigap
 
 go 1.27.5
 
