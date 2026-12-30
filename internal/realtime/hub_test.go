@@ -194,6 +194,21 @@ func TestExcludeDemoSkipsDemoSession(t *testing.T) {
 	assertReceivers(t, staff, "teknisi")
 }
 
+func TestDemoOnlyReachesOnlyDemoSessions(t *testing.T) {
+	hub := NewHub()
+	conns := dialEveryone(t, newTestServer(t, hub))
+
+	all := received(t, hub, conns, Event{Type: "device.updated", Audience: Audience{DemoOnly: true}})
+	// Roles and UserID still apply.
+	owner := received(t, hub, conns, Event{Type: "ticket.updated", Audience: Audience{UserID: demoTeknisi.ID, DemoOnly: true}})
+	other := received(t, hub, conns, Event{Type: "ticket.updated",
+		Audience: Audience{Roles: []string{"admin"}, UserID: budi.ID, DemoOnly: true}})
+
+	assertReceivers(t, all, "demoTeknisi")
+	assertReceivers(t, owner, "demoTeknisi")
+	assertReceivers(t, other)
+}
+
 func TestSlowClientDropped(t *testing.T) {
 	hub := NewHub()
 	srv := newTestServer(t, hub)

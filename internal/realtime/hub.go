@@ -29,15 +29,17 @@ const (
 // their ID equals UserID, so a ticket event can go to all teknisi and admin and
 // also to the karyawan who owns the ticket. With neither set, everyone does.
 // ExcludeDemo then removes demo sessions, whatever their role or ID; use it for
-// events about real devices.
+// events about real devices. DemoOnly is the opposite and removes every session
+// that is not a demo one; use it for events about demo data.
 type Audience struct {
 	Roles       []string
 	UserID      int64
 	ExcludeDemo bool
+	DemoOnly    bool
 }
 
 func (a Audience) includes(u auth.User) bool {
-	if a.ExcludeDemo && u.IsDemo {
+	if (a.ExcludeDemo && u.IsDemo) || (a.DemoOnly && !u.IsDemo) {
 		return false
 	}
 	if len(a.Roles) == 0 && a.UserID == 0 {

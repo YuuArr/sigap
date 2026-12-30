@@ -400,7 +400,7 @@ func TestPublishedEvents(t *testing.T) {
 			for _, ev := range e.pub.events {
 				types = append(types, ev.Type)
 				a := ev.Audience
-				if !slices.Equal(a.Roles, []string{"teknisi", "admin"}) || a.UserID != emp.user.ID || a.ExcludeDemo == demo {
+				if !slices.Equal(a.Roles, []string{"teknisi", "admin"}) || a.UserID != emp.user.ID || a.ExcludeDemo == demo || a.DemoOnly != demo {
 					t.Fatalf("%s audience = %+v", ev.Type, a)
 				}
 			}
@@ -408,6 +408,32 @@ func TestPublishedEvents(t *testing.T) {
 				t.Fatalf("types = %v, want %v", types, want)
 			}
 		})
+	}
+}
+
+func TestWritesRateLimitedPerUser(t *testing.T) {
+	e := newEnv(t)
+	emp := e.signIn("a@uji", "karyawan", false)
+	other := e.signIn("b@uji", "karyawan", false)
+	tk := emp.create(sample)
+	// Creating and commenting share one budget of 30.
+	for range 29 {
+		emp.expect(emp.do(http.MethodPost, path(tk.ID)+"/comments", `{"body":"halo"}`), http.StatusCreated)
+	}
+
+	emp.expect(emp.do(http.MethodPost, path(tk.ID)+"/comments", `{"body":"halo"}`), http.StatusTooManyRequests)
+	emp.expect(emp.do(http.MethodPost, "/api/tickets", sample), http.StatusTooManyRequests)
+
+	emp.expect(emp.do(http.MethodGet, path(tk.ID), ""), http.StatusOK)
+	other.create(sample)
+	var tickets, comments int
+	err := e.pool.QueryRow(context.Background(),
+		`SELECT (SELECT count(*) FROM tickets), (SELECT count(*) FROM ticket_comments)`).Scan(&tickets, &comments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tickets != 2 || comments != 29 {
+		t.Fatalf("tickets = %d, comments = %d", tickets, comments)
 	}
 }
 

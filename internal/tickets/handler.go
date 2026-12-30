@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/YuuArr/meja-bantu/internal/auth"
 	"github.com/YuuArr/meja-bantu/internal/realtime"
@@ -17,11 +18,15 @@ const (
 	// Room for a full-length body even when every character is JSON-escaped.
 	maxRequestBytes = 64 << 10
 	maxPage         = 1_000_000
+	// New tickets and comments share this budget per user.
+	maxWrites   = 30
+	writeWindow = 15 * time.Minute
 
 	msgBadRequest = "Permintaan tidak valid."
 	msgNotFound   = "Tiket tidak ditemukan."
 	msgForbidden  = "Anda tidak memiliki akses."
 	msgInternal   = "Terjadi kesalahan pada server."
+	msgTooMany    = "Terlalu banyak tiket atau komentar. Coba lagi dalam 15 menit."
 )
 
 // Publisher is satisfied by *realtime.Hub.
@@ -33,11 +38,13 @@ type Publisher interface {
 type Handler struct {
 	store *Store
 	pub   Publisher
+	// writes stops one account from filling the free database.
+	writes *auth.Limiter
 }
 
 // NewHandler returns a handler; with a nil pub no live updates are sent.
 func NewHandler(pool *pgxpool.Pool, pub Publisher) *Handler {
-	return &Handler{store: NewStore(pool), pub: pub}
+	return &Handler{store: NewStore(pool), pub: pub, writes: auth.NewLimiter(maxWrites, writeWindow)}
 }
 
 // Routes registers the ticket routes. The router must already use
@@ -45,10 +52,22 @@ func NewHandler(pool *pgxpool.Pool, pub Publisher) *Handler {
 func (h *Handler) Routes(r chi.Router) {
 	user := r.With(auth.RequireUser)
 	user.Get("/api/tickets", h.list)
-	user.Post("/api/tickets", h.create)
+	user.With(h.limitWrites).Post("/api/tickets", h.create)
 	user.Get("/api/tickets/{id}", h.get)
-	user.Post("/api/tickets/{id}/comments", h.comment)
+	user.With(h.limitWrites).Post("/api/tickets/{id}/comments", h.comment)
 	r.With(auth.RequireRole(staffRoles...)).Patch("/api/tickets/{id}", h.update)
+}
+
+// limitWrites must run after auth.RequireUser.
+func (h *Handler) limitWrites(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u, _ := auth.UserFrom(r.Context())
+		if !h.writes.Allow(strconv.FormatInt(u.ID, 10)) {
+			writeError(w, http.StatusTooManyRequests, msgTooMany)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -164,7 +183,7 @@ func (h *Handler) comment(w http.ResponseWriter, r *http.Request) {
 }
 
 // publish tells the staff and the requester about t. Real tickets never reach
-// demo sessions. Call it only after the change is committed.
+// demo sessions, and demo tickets reach nobody else. Call it only after the change is committed.
 func (h *Handler) publish(kind string, t Ticket, data any) {
 	if h.pub == nil {
 		return
@@ -173,6 +192,7 @@ func (h *Handler) publish(kind string, t Ticket, data any) {
 		Roles:       staffRoles,
 		UserID:      t.RequesterID,
 		ExcludeDemo: !t.IsDemo,
+		DemoOnly:    t.IsDemo,
 	}})
 }
 

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/YuuArr/meja-bantu/internal/agentapi"
 	"github.com/YuuArr/meja-bantu/internal/auth"
 	"github.com/YuuArr/meja-bantu/internal/config"
 	"github.com/YuuArr/meja-bantu/internal/realtime"
@@ -38,9 +39,14 @@ func NewRouter(d Deps) http.Handler {
 	if d.Hub != nil {
 		publisher = d.Hub
 	}
+	// Agents have their own credentials: no session, no CSRF.
+	agents := agentapi.NewHandler(d.Pool, d.Config, publisher)
+	agents.AgentRoutes(r)
+
 	r.Group(func(api chi.Router) {
 		api.Use(authHandler.LoadSession, auth.CSRF)
 		authHandler.Routes(api)
+		agents.Routes(api)
 		tickets.NewHandler(d.Pool, publisher).Routes(api)
 		if d.Hub != nil {
 			api.With(auth.RequireUser).Method(http.MethodGet, "/api/ws", d.Hub.Handler())
