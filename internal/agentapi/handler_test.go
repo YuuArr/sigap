@@ -428,3 +428,20 @@ func TestRouterMountsAgentAPI(t *testing.T) {
 		}
 	}
 }
+
+// One address may not try key after key: the per-address limit comes before
+// any database lookup and covers enrollment too.
+func TestAgentEndpointsRateLimitedPerIPBeforeLookup(t *testing.T) {
+	e := newEnv(t)
+	for i := range 30 {
+		expect(t, e.post("/agent/heartbeat", "kunci-salah-"+strconv.Itoa(i), beat), http.StatusUnauthorized)
+	}
+	other := httptest.NewRequest(http.MethodPost, "/agent/heartbeat", strings.NewReader(beat))
+	other.RemoteAddr = "198.51.100.7:1234"
+	other.Header.Set("Authorization", "Bearer kunci-lain")
+	expect(t, e.do(other), http.StatusUnauthorized)
+
+	e.pool.Close() // a lookup would now fail with 500
+	expect(t, e.post("/agent/heartbeat", "kunci-salah-31", beat), http.StatusTooManyRequests)
+	expect(t, e.post("/agent/enroll", "", `{"token":"x","hostnameAlias":"PC"}`), http.StatusTooManyRequests)
+}

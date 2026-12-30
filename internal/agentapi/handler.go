@@ -33,6 +33,9 @@ const (
 	// Per agent key for heartbeats, per client IP for enrollment.
 	maxAgentRequests = 10
 	agentWindow      = time.Minute
+	// Per client IP over both agent routes, checked before any database
+	// lookup, so one address cannot try key after key.
+	maxAgentRequestsPerIP = 30
 
 	defaultTokenDays = 7
 	maxTokenDays     = 365
@@ -62,6 +65,7 @@ type Handler struct {
 	pub        Publisher
 	enrolls    *auth.Limiter
 	heartbeats *auth.Limiter
+	perIP      *auth.Limiter
 }
 
 // NewHandler returns a handler; with a nil pub no live updates are sent.
@@ -69,14 +73,26 @@ func NewHandler(pool *pgxpool.Pool, cfg config.Config, pub Publisher) *Handler {
 	return &Handler{pool: pool, cfg: cfg, pub: pub,
 		enrolls:    auth.NewLimiter(maxAgentRequests, agentWindow),
 		heartbeats: auth.NewLimiter(maxAgentRequests, agentWindow),
+		perIP:      auth.NewLimiter(maxAgentRequestsPerIP, agentWindow),
 	}
 }
 
 // AgentRoutes registers the routes agents call. They carry their own
 // credentials, so mount them outside the session and CSRF middleware.
 func (h *Handler) AgentRoutes(r chi.Router) {
-	r.Post("/agent/enroll", h.enroll)
-	r.Post("/agent/heartbeat", h.heartbeat)
+	r.With(h.limitIP).Post("/agent/enroll", h.enroll)
+	r.With(h.limitIP).Post("/agent/heartbeat", h.heartbeat)
+}
+
+// limitIP refuses an address that has made too many agent requests.
+func (h *Handler) limitIP(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !h.perIP.Allow(auth.ClientIP(r, h.cfg.TrustProxy)) {
+			writeError(w, http.StatusTooManyRequests, msgTooMany)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // Routes registers the browser routes. The router must already use
