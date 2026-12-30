@@ -182,18 +182,23 @@ func (h *Handler) comment(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, c)
 }
 
-// publish tells the staff and the requester about t. Real tickets never reach
-// demo sessions, and demo tickets reach nobody else. Call it only after the change is committed.
+// publish sends Change(kind, t, data). Call it only after the change is committed.
 func (h *Handler) publish(kind string, t Ticket, data any) {
 	if h.pub == nil {
 		return
 	}
-	h.pub.Publish(realtime.Event{Type: kind, Data: data, Audience: realtime.Audience{
+	h.pub.Publish(Change(kind, t, data))
+}
+
+// Change is the realtime event that tells the staff and the requester about t. Real tickets never reach
+// demo sessions, and demo tickets reach nobody else.
+func Change(kind string, t Ticket, data any) realtime.Event {
+	return realtime.Event{Type: kind, Data: data, Audience: realtime.Audience{
 		Roles:       staffRoles,
 		UserID:      t.RequesterID,
 		ExcludeDemo: !t.IsDemo,
 		DemoOnly:    t.IsDemo,
-	}})
+	}}
 }
 
 // ticketID reads {id}; anything that cannot be a ticket is simply not found.

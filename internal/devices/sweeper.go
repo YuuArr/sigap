@@ -54,13 +54,27 @@ func (s *Sweeper) Tick(ctx context.Context, now time.Time) error {
 	return nil
 }
 
-// RunOfflineSweeper ticks now and then every interval until ctx ends.
-func RunOfflineSweeper(ctx context.Context, pool *pgxpool.Pool, hub *realtime.Hub, every time.Duration) {
+// TickIfActive is Tick while somebody is using the server. Otherwise it leaves
+// the database alone and forgets what it saw: nobody was listening, and the
+// simulated devices stop reporting too, which must not be announced later.
+func (s *Sweeper) TickIfActive(ctx context.Context, now time.Time, active bool) error {
+	if !active {
+		clear(s.offline)
+		return nil
+	}
+	return s.Tick(ctx, now)
+}
+
+// RunOfflineSweeper ticks now and then every interval until ctx ends. It skips
+// the ticks at which active reports false; a nil active means always.
+func RunOfflineSweeper(ctx context.Context, pool *pgxpool.Pool, hub *realtime.Hub, every time.Duration,
+	active func(time.Time) bool) {
 	s := NewSweeper(pool, hub)
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
 	for {
-		if err := s.Tick(ctx, time.Now()); err != nil && ctx.Err() == nil {
+		now := time.Now()
+		if err := s.TickIfActive(ctx, now, active == nil || active(now)); err != nil && ctx.Err() == nil {
 			log.Printf("devices: offline sweep: %v", err)
 		}
 		select {

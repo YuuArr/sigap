@@ -120,6 +120,13 @@ func (h *Hub) Publish(ev Event) {
 	}
 }
 
+// ClientCount is the number of open connections.
+func (h *Hub) ClientCount() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.clients)
+}
+
 // Handler serves the WebSocket endpoint. Mount it behind auth.RequireUser; it
 // also refuses anonymous requests itself.
 func (h *Hub) Handler() http.Handler {

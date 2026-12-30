@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/YuuArr/meja-bantu/internal/activity"
 	"github.com/YuuArr/meja-bantu/internal/agentapi"
 	"github.com/YuuArr/meja-bantu/internal/auth"
 	"github.com/YuuArr/meja-bantu/internal/config"
@@ -26,10 +27,15 @@ type Deps struct {
 	Config config.Config
 	// Hub serves GET /api/ws; the route is absent when nil.
 	Hub *realtime.Hub
+	// Activity notes the API requests that keep background jobs running; may be nil.
+	Activity *activity.Tracker
 }
 
 func NewRouter(d Deps) http.Handler {
 	r := chi.NewRouter()
+	if d.Activity != nil {
+		r.Use(d.Activity.Middleware)
+	}
 	r.Get("/healthz", healthz(d.Pool))
 
 	// Browser API: routes registered here know the signed-in user and are CSRF

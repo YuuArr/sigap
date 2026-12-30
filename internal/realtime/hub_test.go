@@ -93,18 +93,12 @@ func received(t *testing.T, hub *Hub, conns map[string]*websocket.Conn, ev Event
 	return got
 }
 
-func (h *Hub) clientCount() int {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	return len(h.clients)
-}
-
 func waitForClients(t *testing.T, hub *Hub, want int) {
 	t.Helper()
 	deadline := time.Now().Add(testTimeout)
-	for hub.clientCount() != want {
+	for hub.ClientCount() != want {
 		if time.Now().After(deadline) {
-			t.Fatalf("clients = %d, want %d", hub.clientCount(), want)
+			t.Fatalf("clients = %d, want %d", hub.ClientCount(), want)
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
@@ -218,7 +212,7 @@ func TestSlowClientDropped(t *testing.T) {
 	slow.SetReadLimit(-1)
 	big := Event{Type: "device.updated", Data: strings.Repeat("x", 256<<10)}
 
-	for i := 0; hub.clientCount() == 2; i++ {
+	for i := 0; hub.ClientCount() == 2; i++ {
 		if i == 500 {
 			t.Fatal("slow client was not dropped")
 		}

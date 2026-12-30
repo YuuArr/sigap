@@ -64,12 +64,34 @@ func TestSweeperPublishesEachOfflineTransitionOnce(t *testing.T) {
 	only(tick(10*time.Minute), id)
 }
 
+func TestSweeperSkipsWhileIdleAndForgets(t *testing.T) {
+	ctx := context.Background()
+	e := &env{t: t, pool: testutil.NewDB(t)}
+	start := time.Now()
+	e.device("LAPTOP", "", false, 0, 50, nil)
+	pub := &recorder{}
+	s := devices.NewSweeper(e.pool, pub)
+	step := func(after time.Duration, active bool) {
+		t.Helper()
+		if err := s.TickIfActive(ctx, start.Add(after), active); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	step(0, true)
+	step(4*time.Minute, false) // Offline by now, but nobody is listening.
+	step(5*time.Minute, true)  // Met again: only noted.
+	if len(pub.events) != 0 {
+		t.Fatalf("published %+v", pub.events)
+	}
+}
+
 func TestRunOfflineSweeperStopsWithContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	pool := testutil.NewDB(t)
 	go func() {
-		devices.RunOfflineSweeper(ctx, pool, realtime.NewHub(), time.Millisecond)
+		devices.RunOfflineSweeper(ctx, pool, realtime.NewHub(), time.Millisecond, nil)
 		close(done)
 	}()
 	time.Sleep(20 * time.Millisecond)
