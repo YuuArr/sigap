@@ -1,8 +1,6 @@
 package activity
 
 import (
-	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 )
@@ -31,23 +29,5 @@ func TestActive(t *testing.T) {
 	}
 	if tr.Active(start.Add(IdleAfter + time.Second)) {
 		t.Fatal("active after the idle window")
-	}
-}
-
-func TestMiddlewareTouchesOnlyAPIRequests(t *testing.T) {
-	var n clients
-	for path, want := range map[string]bool{
-		"/api/me": true, "/api/ws": true, "/healthz": false, "/agent/heartbeat": false, "/": false,
-	} {
-		tr := NewTracker(&n)
-		served := false
-		h := tr.Middleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { served = true }))
-		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, path, nil))
-		if !served {
-			t.Fatalf("%s: request not passed on", path)
-		}
-		if got := tr.Active(time.Now()); got != want {
-			t.Errorf("%s: active = %v, want %v", path, got, want)
-		}
 	}
 }

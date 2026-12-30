@@ -37,9 +37,6 @@ type Deps struct {
 
 func NewRouter(d Deps) http.Handler {
 	r := chi.NewRouter()
-	if d.Activity != nil {
-		r.Use(d.Activity.Middleware)
-	}
 	r.Get("/healthz", healthz(d.Pool))
 	r.Get("/livez", livez)
 	r.Get("/api/config", publicConfig(d.Config))
@@ -59,7 +56,7 @@ func NewRouter(d Deps) http.Handler {
 	agents.AgentRoutes(r)
 
 	r.Group(func(api chi.Router) {
-		api.Use(authHandler.LoadSession, auth.CSRF)
+		api.Use(authHandler.LoadSession, touchSignedIn(d.Activity), auth.CSRF)
 		authHandler.Routes(api)
 		agents.Routes(api)
 		tickets.NewHandler(d.Pool, publisher).Routes(api)
@@ -69,6 +66,20 @@ func NewRouter(d Deps) http.Handler {
 		}
 	})
 	return r
+}
+
+// touchSignedIn notes requests of signed-in users only. Anonymous requests,
+// health checks and agents never stop calling, so they must not keep the
+// background jobs, and the database, awake.
+func touchSignedIn(t *activity.Tracker) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if _, ok := auth.UserFrom(r.Context()); ok && t != nil {
+				t.Touch()
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 // publicConfig tells the login page which options the server offers. It needs

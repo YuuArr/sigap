@@ -20,6 +20,12 @@ const (
 	pingInterval = 30 * time.Second
 	// How long one write or ping may take before the client is given up on.
 	ioTimeout = 10 * time.Second
+	// A connection is closed after maxAge so that the browser reconnects and
+	// the session is checked again; a revoked one then gets no new socket.
+	maxAge = 30 * time.Minute
+	// maxConnsPerUser bounds the tabs one account keeps open; the oldest
+	// connection goes first.
+	maxConnsPerUser = 5
 )
 
 // Audience selects who receives an event, matched against the user as signed in
@@ -59,6 +65,8 @@ type Event struct {
 type client struct {
 	user  auth.User
 	queue chan []byte
+	// seq orders the connections by age.
+	seq uint64
 	// drop ends the connection. It never blocks.
 	drop context.CancelFunc
 }
@@ -69,9 +77,11 @@ type Hub struct {
 	identify     func(*http.Request) (auth.User, bool)
 	pingInterval time.Duration
 	timeout      time.Duration
+	maxAge       time.Duration
 
 	mu      sync.Mutex
 	clients map[*client]struct{}
+	nextSeq uint64
 }
 
 // NewHub returns an empty hub. Browsers may connect from the server's own
@@ -83,6 +93,7 @@ func NewHub(baseURLs ...string) *Hub {
 		},
 		pingInterval: pingInterval,
 		timeout:      ioTimeout,
+		maxAge:       maxAge,
 		clients:      map[*client]struct{}{},
 	}
 	for _, raw := range baseURLs {
@@ -118,6 +129,12 @@ func (h *Hub) Publish(ev Event) {
 			c.drop()
 		}
 	}
+}
+
+// SetMaxAge changes how long a connection may stay open (default 30 minutes).
+// Call it before serving.
+func (h *Hub) SetMaxAge(d time.Duration) {
+	h.maxAge = d
 }
 
 // ClientCount is the number of open connections.
@@ -158,9 +175,17 @@ func (h *Hub) serve(w http.ResponseWriter, r *http.Request) {
 	go read(ctx, conn, cancel)
 	go h.ping(ctx, conn, cancel)
 
+	expire := time.NewTimer(h.maxAge)
+	defer expire.Stop()
 	for {
 		select {
 		case <-ctx.Done():
+			return
+		case <-expire.C:
+			// The browser reconnects, which checks the session again.
+			if err := conn.Close(websocket.StatusGoingAway, "reconnect"); err != nil {
+				log.Printf("realtime: close expired connection: %v", err)
+			}
 			return
 		case msg := <-c.queue:
 			if err := h.write(ctx, conn, msg); err != nil {
@@ -208,9 +233,28 @@ func (h *Hub) ping(ctx context.Context, conn *websocket.Conn, drop context.Cance
 	}
 }
 
+// add registers c and, when its user already has maxConnsPerUser connections,
+// drops the oldest of them.
 func (h *Hub) add(c *client) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	h.nextSeq++
+	c.seq = h.nextSeq
+	var oldest *client
+	same := 0
+	for other := range h.clients {
+		if other.user.ID != c.user.ID {
+			continue
+		}
+		same++
+		if oldest == nil || other.seq < oldest.seq {
+			oldest = other
+		}
+	}
+	if same >= maxConnsPerUser {
+		delete(h.clients, oldest)
+		oldest.drop()
+	}
 	h.clients[c] = struct{}{}
 }
 
