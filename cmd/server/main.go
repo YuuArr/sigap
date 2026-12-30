@@ -21,6 +21,7 @@ import (
 	"github.com/YuuArr/meja-bantu/internal/devices"
 	"github.com/YuuArr/meja-bantu/internal/httpapi"
 	"github.com/YuuArr/meja-bantu/internal/realtime"
+	"github.com/YuuArr/meja-bantu/web"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -63,7 +64,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewRouter(httpapi.Deps{Pool: pool, Config: cfg, Hub: hub, Activity: tracker}),
+		Handler:           httpapi.NewRouter(httpapi.Deps{Pool: pool, Config: cfg, Hub: hub, Activity: tracker, Static: web.Dist()}),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 	serveErr := make(chan error, 1)

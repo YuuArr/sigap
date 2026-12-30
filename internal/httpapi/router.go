@@ -4,6 +4,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"io/fs"
 	"log"
 	"net/http"
 	"time"
@@ -29,6 +30,9 @@ type Deps struct {
 	Hub *realtime.Hub
 	// Activity notes the API requests that keep background jobs running; may be nil.
 	Activity *activity.Tracker
+	// Static holds the built dashboard (web/dist). Without index.html a short
+	// "frontend belum dibangun" page is served instead.
+	Static fs.FS
 }
 
 func NewRouter(d Deps) http.Handler {
@@ -37,6 +41,9 @@ func NewRouter(d Deps) http.Handler {
 		r.Use(d.Activity.Middleware)
 	}
 	r.Get("/healthz", healthz(d.Pool))
+	r.Get("/api/config", publicConfig(d.Config))
+	r.NotFound(notFound(d.Static))
+	r.MethodNotAllowed(methodNotAllowed(d.Static))
 
 	// Browser API: routes registered here know the signed-in user and are CSRF
 	// protected. Guard them with auth.RequireUser or auth.RequireRole.
@@ -61,6 +68,38 @@ func NewRouter(d Deps) http.Handler {
 		}
 	})
 	return r
+}
+
+// publicConfig tells the login page which options the server offers. It needs
+// no session and reveals nothing secret.
+func publicConfig(cfg config.Config) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]bool{"demo": cfg.DemoEnabled})
+	}
+}
+
+// methodNotAllowed keeps the JSON error shape on API paths.
+func methodNotAllowed(static fs.FS) http.HandlerFunc {
+	spa := spaHandler(static)
+	return func(w http.ResponseWriter, r *http.Request) {
+		if isAPIPath(r.URL.Path) {
+			writeJSONError(w, http.StatusMethodNotAllowed, "Metode tidak diizinkan.")
+			return
+		}
+		spa(w, r)
+	}
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(body); err != nil {
+		log.Printf("httpapi: write response: %v", err)
+	}
+}
+
+func writeJSONError(w http.ResponseWriter, status int, message string) {
+	writeJSON(w, status, map[string]string{"error": message})
 }
 
 type health struct {
