@@ -14,6 +14,7 @@ import (
 
 	"github.com/YuuArr/meja-bantu/internal/config"
 	"github.com/YuuArr/meja-bantu/internal/db"
+	"github.com/YuuArr/meja-bantu/internal/devices"
 	"github.com/YuuArr/meja-bantu/internal/httpapi"
 	"github.com/YuuArr/meja-bantu/internal/realtime"
 )
@@ -21,6 +22,7 @@ import (
 const (
 	readHeaderTimeout = 10 * time.Second
 	shutdownTimeout   = 10 * time.Second
+	offlineSweepEvery = 30 * time.Second
 )
 
 func main() {
@@ -43,9 +45,12 @@ func run() error {
 	}
 	defer pool.Close()
 
+	hub := realtime.NewHub(cfg.BaseURL)
+	go devices.RunOfflineSweeper(ctx, pool, hub, offlineSweepEvery)
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewRouter(httpapi.Deps{Pool: pool, Config: cfg, Hub: realtime.NewHub(cfg.BaseURL)}),
+		Handler:           httpapi.NewRouter(httpapi.Deps{Pool: pool, Config: cfg, Hub: hub}),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 	serveErr := make(chan error, 1)

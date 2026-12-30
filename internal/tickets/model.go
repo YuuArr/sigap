@@ -109,6 +109,7 @@ type Filter struct {
 	Status   string
 	Priority string
 	Assignee int64
+	DeviceID int64
 	Query    string
 	Page     int
 }

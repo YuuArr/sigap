@@ -182,6 +182,9 @@ func (s *Store) List(ctx context.Context, u auth.User, f Filter) (Page, error) {
 	if f.Assignee != 0 {
 		add("t.assignee_id = $%d", f.Assignee)
 	}
+	if f.DeviceID != 0 {
+		add("t.device_id = $%d", f.DeviceID)
+	}
 	if f.Query != "" {
 		if !storable(f.Query) {
 			return page, ValidationError("Kata pencarian tidak valid.")

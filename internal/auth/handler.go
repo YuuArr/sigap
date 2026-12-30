@@ -66,6 +66,7 @@ func (h *Handler) Routes(r chi.Router) {
 	}
 	r.With(RequireUser).Post("/api/logout", h.logout)
 	r.With(RequireUser).Get("/api/me", h.me)
+	r.With(RequireRole("teknisi", "admin")).Get("/api/staff", h.staff)
 }
 
 type sessionResponse struct {

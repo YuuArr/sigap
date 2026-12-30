@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -382,4 +383,26 @@ func TestDemoLoginRateLimit(t *testing.T) {
 	expect(t, c.do(http.MethodPost, "/api/login", creds("admin@demo.mejabantu", password)), http.StatusOK)
 	c.ip = "203.0.113.6"
 	expect(t, c.do(http.MethodPost, "/api/login/demo", body), http.StatusOK)
+}
+
+func TestStaffListsAssignableUsersOfSameKind(t *testing.T) {
+	pool := testutil.NewDB(t)
+	tech := addUser(t, pool, "t@sinar.test", "teknisi", false)
+	admin := addUser(t, pool, "a@sinar.test", "admin", false)
+	addUser(t, pool, "k@sinar.test", "karyawan", false)
+	demo := addUser(t, pool, "d@sinar.test", "teknisi", true)
+	h := app(pool, secureCfg)
+
+	for email, want := range map[string]string{
+		"t@sinar.test": fmt.Sprintf(`[{"id":%d,"name":"Uji","role":"teknisi"},{"id":%d,"name":"Uji","role":"admin"}]`, tech, admin),
+		"d@sinar.test": fmt.Sprintf(`[{"id":%d,"name":"Uji","role":"teknisi"}]`, demo),
+	} {
+		rec := signIn(t, h, email).do(http.MethodGet, "/api/staff", "")
+		expect(t, rec, http.StatusOK)
+		if got := strings.TrimSpace(rec.Body.String()); got != want {
+			t.Errorf("%s: staff = %s, want %s", email, got, want)
+		}
+	}
+	expect(t, signIn(t, h, "k@sinar.test").do(http.MethodGet, "/api/staff", ""), http.StatusForbidden)
+	expect(t, (&client{h: h}).do(http.MethodGet, "/api/staff", ""), http.StatusUnauthorized)
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/YuuArr/meja-bantu/internal/agentapi"
 	"github.com/YuuArr/meja-bantu/internal/auth"
 	"github.com/YuuArr/meja-bantu/internal/config"
+	"github.com/YuuArr/meja-bantu/internal/devices"
 	"github.com/YuuArr/meja-bantu/internal/realtime"
 	"github.com/YuuArr/meja-bantu/internal/tickets"
 	"github.com/go-chi/chi/v5"
@@ -48,6 +49,7 @@ func NewRouter(d Deps) http.Handler {
 		authHandler.Routes(api)
 		agents.Routes(api)
 		tickets.NewHandler(d.Pool, publisher).Routes(api)
+		devices.NewHandler(d.Pool).Routes(api)
 		if d.Hub != nil {
 			api.With(auth.RequireUser).Method(http.MethodGet, "/api/ws", d.Hub.Handler())
 		}
