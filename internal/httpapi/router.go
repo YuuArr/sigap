@@ -37,6 +37,7 @@ type Deps struct {
 
 func NewRouter(d Deps) http.Handler {
 	r := chi.NewRouter()
+	r.Use(securityHeaders(d.Config.CookieSecure), logForwardedOnce(d.Config.TrustProxy))
 	r.Get("/healthz", healthz(d.Pool))
 	r.Get("/livez", livez)
 	r.Get("/api/config", publicConfig(d.Config))
@@ -53,10 +54,13 @@ func NewRouter(d Deps) http.Handler {
 	}
 	// Agents have their own credentials: no session, no CSRF.
 	agents := agentapi.NewHandler(d.Pool, d.Config, publisher)
-	agents.AgentRoutes(r)
+	r.Group(func(agentRoutes chi.Router) {
+		agentRoutes.Use(requireJSON)
+		agents.AgentRoutes(agentRoutes)
+	})
 
 	r.Group(func(api chi.Router) {
-		api.Use(authHandler.LoadSession, touchSignedIn(d.Activity), auth.CSRF)
+		api.Use(requireJSON, authHandler.LoadSession, touchSignedIn(d.Activity), auth.CSRF)
 		authHandler.Routes(api)
 		agents.Routes(api)
 		tickets.NewHandler(d.Pool, publisher, d.Config.TrustProxy).Routes(api)

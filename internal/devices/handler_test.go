@@ -54,8 +54,10 @@ func (e *env) signIn(email, role string, demo bool) *client {
 	c := &client{e: e, id: e.id(`INSERT INTO users (email, name, password_hash, role, is_demo)
 		VALUES ($1, $1, $2, $3, $4) RETURNING id`, email, hash, role, demo)}
 	rec := httptest.NewRecorder()
-	e.h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/login",
-		strings.NewReader(`{"email":"`+email+`","password":"kata-sandi-uji"}`)))
+	login := httptest.NewRequest(http.MethodPost, "/api/login",
+		strings.NewReader(`{"email":"`+email+`","password":"kata-sandi-uji"}`))
+	login.Header.Set("Content-Type", "application/json")
+	e.h.ServeHTTP(rec, login)
 	if rec.Code != http.StatusOK {
 		e.t.Fatalf("login = %d %s", rec.Code, rec.Body)
 	}

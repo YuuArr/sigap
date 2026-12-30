@@ -422,7 +422,9 @@ func TestRouterMountsAgentAPI(t *testing.T) {
 		"/api/enroll-tokens": http.StatusUnauthorized,
 	} {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{"hostnameAlias":"PC"}`)))
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{"hostnameAlias":"PC"}`))
+		req.Header.Set("Content-Type", "application/json")
+		h.ServeHTTP(rec, req)
 		if rec.Code != want {
 			t.Errorf("%s: status = %d, want %d", path, rec.Code, want)
 		}
