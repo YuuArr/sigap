@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/YuuArr/meja-bantu/internal/auth"
 	"github.com/YuuArr/meja-bantu/internal/config"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -24,6 +25,14 @@ type Deps struct {
 func NewRouter(d Deps) http.Handler {
 	r := chi.NewRouter()
 	r.Get("/healthz", healthz(d.Pool))
+
+	// Browser API: routes registered here know the signed-in user and are CSRF
+	// protected. Guard them with auth.RequireUser or auth.RequireRole.
+	authHandler := auth.NewHandler(d.Pool, d.Config)
+	r.Group(func(api chi.Router) {
+		api.Use(authHandler.LoadSession, auth.CSRF)
+		authHandler.Routes(api)
+	})
 	return r
 }
 

@@ -20,10 +20,12 @@ type Config struct {
 	BaseURL      string
 	DemoEnabled  bool
 	CookieSecure bool
+	TrustProxy   bool
 }
 
 // Load reads the environment. DATABASE_URL and SESSION_KEY are required.
 // CookieSecure is on unless COOKIE_SECURE=false (plain-HTTP local development).
+// TRUST_PROXY=true makes the client address come from X-Forwarded-For.
 func Load() (Config, error) {
 	c := Config{
 		Port:        os.Getenv("PORT"),
@@ -49,6 +51,9 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	if c.CookieSecure, err = envBool("COOKIE_SECURE", true); err != nil {
+		return Config{}, err
+	}
+	if c.TrustProxy, err = envBool("TRUST_PROXY", false); err != nil {
 		return Config{}, err
 	}
 	return c, nil

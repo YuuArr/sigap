@@ -11,7 +11,7 @@ const testKey = "0123456789abcdef0123456789abcdef"
 
 func setEnv(t *testing.T, env map[string]string) {
 	t.Helper()
-	for _, k := range []string{"PORT", "DATABASE_URL", "SESSION_KEY", "BASE_URL", "DEMO_ENABLED", "COOKIE_SECURE"} {
+	for _, k := range []string{"PORT", "DATABASE_URL", "SESSION_KEY", "BASE_URL", "DEMO_ENABLED", "COOKIE_SECURE", "TRUST_PROXY"} {
 		t.Setenv(k, env[k])
 	}
 }
@@ -46,7 +46,7 @@ func TestLoadDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Port != "8080" || c.BaseURL != "http://localhost:8080" || c.DemoEnabled || !c.CookieSecure {
+	if c.Port != "8080" || c.BaseURL != "http://localhost:8080" || c.DemoEnabled || !c.CookieSecure || c.TrustProxy {
 		t.Fatalf("unexpected defaults: port=%q base=%q demo=%v secure=%v", c.Port, c.BaseURL, c.DemoEnabled, c.CookieSecure)
 	}
 	if c.DatabaseURL != "postgres://x" || string(c.SessionKey) != testKey {
@@ -58,6 +58,7 @@ func TestLoadReadsOverrides(t *testing.T) {
 	setEnv(t, map[string]string{
 		"DATABASE_URL": "postgres://x", "SESSION_KEY": testKey, "PORT": "9000",
 		"BASE_URL": "https://example.test", "DEMO_ENABLED": "true", "COOKIE_SECURE": "false",
+		"TRUST_PROXY": "true",
 	})
 
 	c, err := config.Load()
@@ -65,7 +66,7 @@ func TestLoadReadsOverrides(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Port != "9000" || c.BaseURL != "https://example.test" || !c.DemoEnabled || c.CookieSecure {
+	if c.Port != "9000" || c.BaseURL != "https://example.test" || !c.DemoEnabled || c.CookieSecure || !c.TrustProxy {
 		t.Fatalf("overrides ignored: port=%q base=%q demo=%v secure=%v", c.Port, c.BaseURL, c.DemoEnabled, c.CookieSecure)
 	}
 }
