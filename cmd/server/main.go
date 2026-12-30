@@ -68,6 +68,7 @@ func run() error {
 		}
 	}
 
+	auth.SetProxyHops(cfg.ProxyHops)
 	hub := realtime.NewHub(cfg.BaseURL)
 	hub.SetTrustProxy(cfg.TrustProxy)
 	// Background jobs rest while nobody uses the app, so the free database can

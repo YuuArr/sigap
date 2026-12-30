@@ -44,9 +44,9 @@ func requireJSON(next http.Handler) http.Handler {
 }
 
 // logForwardedOnce logs, once, how many X-Forwarded-For entries the first
-// proxied request carried, but not the addresses. With TRUST_PROXY the last
-// entry is the client address for rate limits, so the owner can check after
-// deploying that the proxy adds exactly one.
+// proxied request carried, but not the addresses. With TRUST_PROXY the entry
+// PROXY_HOPS places from the end is the client address for rate limits, so
+// the owner can check after deploying that PROXY_HOPS matches.
 func logForwardedOnce(trustProxy bool) func(http.Handler) http.Handler {
 	var once sync.Once
 	return func(next http.Handler) http.Handler {
@@ -55,7 +55,7 @@ func logForwardedOnce(trustProxy bool) func(http.Handler) http.Handler {
 				if values := r.Header.Values("X-Forwarded-For"); len(values) > 0 {
 					once.Do(func() {
 						n := len(strings.Split(strings.Join(values, ","), ","))
-						log.Printf("httpapi: first proxied request: X-Forwarded-For has %d entries; the last is used as the client address", n)
+						log.Printf("httpapi: first proxied request: X-Forwarded-For has %d entries; PROXY_HOPS should equal the number of proxies that add an entry (usually %d)", n, n)
 					})
 				}
 			}

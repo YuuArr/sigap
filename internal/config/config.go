@@ -24,6 +24,9 @@ type Config struct {
 	DemoEnabled  bool
 	CookieSecure bool
 	TrustProxy   bool
+	// ProxyHops is how many proxies in front of the server append to
+	// X-Forwarded-For (PROXY_HOPS, 1 to 5, default 1).
+	ProxyHops int
 	// AdminEmail and AdminPassword create the owner's admin account at startup;
 	// both are empty when it is not wanted.
 	AdminEmail    string
@@ -70,6 +73,9 @@ func Load() (Config, error) {
 	if c.TrustProxy, err = envBool("TRUST_PROXY", false); err != nil {
 		return Config{}, err
 	}
+	if c.ProxyHops, err = envProxyHops(); err != nil {
+		return Config{}, err
+	}
 	return c, nil
 }
 
@@ -88,6 +94,20 @@ func checkAdmin(email, password string) error {
 	}
 	return nil
 }
+
+func envProxyHops() (int, error) {
+	raw := os.Getenv("PROXY_HOPS")
+	if raw == "" {
+		return 1, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 || n > maxProxyHops {
+		return 0, fmt.Errorf("PROXY_HOPS must be a number from 1 to %d, got %q", maxProxyHops, raw)
+	}
+	return n, nil
+}
+
+const maxProxyHops = 5
 
 func envBool(name string, fallback bool) (bool, error) {
 	raw := os.Getenv(name)

@@ -59,3 +59,20 @@ func TestClientIP(t *testing.T) {
 		t.Fatalf("trusted without header: %q", got)
 	}
 }
+
+func TestClientIPWithTwoProxyHops(t *testing.T) {
+	SetProxyHops(2)
+	defer SetProxyHops(1)
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.RemoteAddr = "10.0.0.1:5555"
+	// The client forged 9.9.9.9; the first proxy added the real client
+	// 4.4.4.4, the second proxy added its own address 5.5.5.5.
+	r.Header.Set("X-Forwarded-For", "9.9.9.9, 4.4.4.4, 5.5.5.5")
+	if got := ClientIP(r, true); got != "4.4.4.4" {
+		t.Fatalf("two hops: %q", got)
+	}
+	r.Header.Set("X-Forwarded-For", "5.5.5.5")
+	if got := ClientIP(r, true); got != "10.0.0.1" {
+		t.Fatalf("fewer entries than hops falls back to RemoteAddr: %q", got)
+	}
+}

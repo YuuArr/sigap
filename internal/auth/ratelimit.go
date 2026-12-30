@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -73,15 +74,29 @@ func (l *Limiter) sweep(now time.Time) {
 	l.sweepAt = now.Add(l.window)
 }
 
+// proxyHops is how many trusted proxies append to X-Forwarded-For. It is set
+// once at startup from config.Config.ProxyHops, before serving.
+var proxyHops atomic.Int32
+
+func init() { proxyHops.Store(1) }
+
+// SetProxyHops sets how many trusted proxies sit in front of the server. Call
+// it at startup, before serving.
+func SetProxyHops(n int) { proxyHops.Store(int32(n)) }
+
 // ClientIP returns the address to rate limit. X-Forwarded-For is read only
-// behind a trusted proxy, and only its last entry: that one was added by the
-// proxy, while earlier ones can be forged by the client.
+// behind a trusted proxy. Each of the proxyHops proxies appends one entry, so
+// the client address is the entry that many places from the end; earlier
+// entries can be forged by the client. With fewer entries than hops the
+// header is not trusted.
 func ClientIP(r *http.Request, trustProxy bool) string {
 	if trustProxy {
-		forwarded := strings.Join(r.Header.Values("X-Forwarded-For"), ",")
-		last := strings.TrimSpace(forwarded[strings.LastIndex(forwarded, ",")+1:])
-		if last != "" {
-			return last
+		entries := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+		hops := int(proxyHops.Load())
+		if len(entries) >= hops {
+			if ip := strings.TrimSpace(entries[len(entries)-hops]); ip != "" {
+				return ip
+			}
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)

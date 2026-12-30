@@ -80,3 +80,22 @@ func TestLoadRejectsInvalidBool(t *testing.T) {
 		t.Fatalf("want DEMO_ENABLED error, got %v", err)
 	}
 }
+
+func TestProxyHops(t *testing.T) {
+	setEnv(t, map[string]string{"DATABASE_URL": "postgres://x", "SESSION_KEY": testKey})
+	t.Setenv("PROXY_HOPS", "")
+	cfg, err := config.Load()
+	if err != nil || cfg.ProxyHops != 1 {
+		t.Fatalf("default: %v %d", err, cfg.ProxyHops)
+	}
+	t.Setenv("PROXY_HOPS", "2")
+	if cfg, err = config.Load(); err != nil || cfg.ProxyHops != 2 {
+		t.Fatalf("two: %v %d", err, cfg.ProxyHops)
+	}
+	for _, bad := range []string{"0", "6", "dua"} {
+		t.Setenv("PROXY_HOPS", bad)
+		if _, err := config.Load(); err == nil {
+			t.Fatalf("PROXY_HOPS=%s accepted", bad)
+		}
+	}
+}

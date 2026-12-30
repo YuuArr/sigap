@@ -68,11 +68,11 @@ diperlukan untuk mendaftarkan laptop. Akun demo tidak bisa melakukannya.
    - `ALAMAT/healthz` menampilkan `{"ok":true,"db":"up"}`.
    - `ALAMAT/masuk` menampilkan halaman masuk dengan tiga tombol demo.
 7. Cek alamat klien (perlu `TRUST_PROXY=true`): setelah membuka situs, buka
-   **Logs** di Render dan cari baris `X-Forwarded-For has N entries`. Baris ini
-   muncul sekali setiap server menyala dan tidak memuat alamat IP. Nilai yang
-   benar adalah **1** (Render menambah tepat satu entri). Kalau lebih dari 1,
-   ada proxy lain di depan Render dan batas laju bisa salah orang; laporkan
-   sebelum situs dipakai publik.
+   **Logs** dan cari baris `X-Forwarded-For has N entries`. Baris ini muncul
+   sekali setiap server menyala dan tidak memuat alamat IP. Isi variabel
+   `PROXY_HOPS` dengan angka N itu (Render biasanya 1, Back4app 2), lalu
+   deploy ulang. Kalau angkanya salah, semua pengunjung dianggap satu alamat
+   dan batas laju login demo cepat habis untuk semua orang.
 
 Paket yang dipakai harus **Free**. Kalau Render meminta kartu saat memakai
 Blueprint, batalkan, lalu buat manual: **New** > **Web Service**, pilih repo,

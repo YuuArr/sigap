@@ -97,6 +97,7 @@ npm --prefix web run dev     # second terminal: dashboard with hot reload
 | `DEMO_ENABLED` | no | Demo company and demo login buttons, default false |
 | `COOKIE_SECURE` | no | Default true |
 | `TRUST_PROXY` | no | Take the client address from `X-Forwarded-For`, default false |
+| `PROXY_HOPS` | no | How many proxies append to `X-Forwarded-For` (1 to 5), default 1 |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | no | Create your own admin account at startup (password of 12+ characters) |
 
 `GET /livez` says the process is up without touching the database.
