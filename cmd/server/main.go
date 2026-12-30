@@ -15,6 +15,7 @@ import (
 	_ "time/tzdata" // The distroless image has no zone database.
 
 	"github.com/YuuArr/meja-bantu/internal/activity"
+	"github.com/YuuArr/meja-bantu/internal/auth"
 	"github.com/YuuArr/meja-bantu/internal/config"
 	"github.com/YuuArr/meja-bantu/internal/db"
 	"github.com/YuuArr/meja-bantu/internal/demo"
@@ -54,6 +55,16 @@ func run() error {
 		return fmt.Errorf("database: %w", err)
 	}
 	defer pool.Close()
+
+	if cfg.AdminEmail != "" {
+		created, err := auth.EnsureAdmin(ctx, pool, cfg.AdminEmail, cfg.AdminPassword)
+		if err != nil {
+			return err
+		}
+		if created {
+			log.Print("admin account created")
+		}
+	}
 
 	hub := realtime.NewHub(cfg.BaseURL)
 	// Background jobs rest while nobody uses the app, so the free database can

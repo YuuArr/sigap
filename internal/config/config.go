@@ -6,11 +6,14 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 )
 
 const (
 	defaultPort      = "8080"
 	minSessionKeyLen = 32
+	minAdminPassLen  = 12
+	demoEmailDomain  = "@demo.mejabantu"
 )
 
 type Config struct {
@@ -21,23 +24,34 @@ type Config struct {
 	DemoEnabled  bool
 	CookieSecure bool
 	TrustProxy   bool
+	// AdminEmail and AdminPassword create the owner's admin account at startup;
+	// both are empty when it is not wanted.
+	AdminEmail    string
+	AdminPassword string
 }
 
 // Load reads the environment. DATABASE_URL and SESSION_KEY are required.
 // CookieSecure is on unless COOKIE_SECURE=false (plain-HTTP local development).
 // TRUST_PROXY=true makes the client address come from X-Forwarded-For.
+// ADMIN_EMAIL and ADMIN_PASSWORD are optional but go together.
 func Load() (Config, error) {
 	c := Config{
 		Port:        os.Getenv("PORT"),
 		DatabaseURL: os.Getenv("DATABASE_URL"),
 		SessionKey:  []byte(os.Getenv("SESSION_KEY")),
 		BaseURL:     os.Getenv("BASE_URL"),
+
+		AdminEmail:    strings.TrimSpace(os.Getenv("ADMIN_EMAIL")),
+		AdminPassword: os.Getenv("ADMIN_PASSWORD"),
 	}
 	if c.DatabaseURL == "" {
 		return Config{}, errors.New("DATABASE_URL is required")
 	}
 	if len(c.SessionKey) < minSessionKeyLen {
 		return Config{}, fmt.Errorf("SESSION_KEY must be at least %d bytes", minSessionKeyLen)
+	}
+	if err := checkAdmin(c.AdminEmail, c.AdminPassword); err != nil {
+		return Config{}, err
 	}
 	if c.Port == "" {
 		c.Port = defaultPort
@@ -57,6 +71,22 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	return c, nil
+}
+
+func checkAdmin(email, password string) error {
+	switch {
+	case email == "" && password == "":
+		return nil
+	case email == "" || password == "":
+		return errors.New("ADMIN_EMAIL and ADMIN_PASSWORD must be set together")
+	case !strings.Contains(email, "@"):
+		return errors.New("ADMIN_EMAIL must be an email address")
+	case strings.HasSuffix(strings.ToLower(email), demoEmailDomain):
+		return fmt.Errorf("ADMIN_EMAIL must not end in %s", demoEmailDomain)
+	case len(password) < minAdminPassLen:
+		return fmt.Errorf("ADMIN_PASSWORD must be at least %d characters", minAdminPassLen)
+	}
+	return nil
 }
 
 func envBool(name string, fallback bool) (bool, error) {
