@@ -282,3 +282,30 @@ func TestNextResetIsThreeInJakarta(t *testing.T) {
 		}
 	}
 }
+
+// A server that slept through 03:00 (Render stops idle instances) resets on boot.
+func TestResetIfStaleCatchesUpAMissedNight(t *testing.T) {
+	ctx := context.Background()
+	pool := seeded(t)
+
+	if done, err := ResetIfStale(ctx, pool, 24*time.Hour); err != nil || done {
+		t.Fatalf("fresh demo: reset = %v, err = %v", done, err)
+	}
+	exec(t, pool, `UPDATE tickets SET title = 'diubah pengunjung' WHERE is_demo`)
+	exec(t, pool, `UPDATE users SET created_at = now() - interval '25 hours' WHERE is_demo`)
+
+	if done, err := ResetIfStale(ctx, pool, 24*time.Hour); err != nil || !done {
+		t.Fatalf("stale demo: reset = %v, err = %v", done, err)
+	}
+	expect(t, pool, 0, `SELECT count(*) FROM tickets WHERE title = 'diubah pengunjung'`)
+	expect(t, pool, 0, `SELECT count(*) FROM users WHERE is_demo AND created_at < now() - interval '1 hour'`)
+	expect(t, pool, 15_040_025, demoCounts)
+}
+
+func TestResetIfStaleWithoutDemoDoesNothing(t *testing.T) {
+	pool := testutil.NewDB(t)
+	if done, err := ResetIfStale(context.Background(), pool, 24*time.Hour); err != nil || done {
+		t.Fatalf("reset = %v, err = %v", done, err)
+	}
+	expect(t, pool, 0, `SELECT count(*) FROM users`)
+}

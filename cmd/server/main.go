@@ -32,6 +32,8 @@ const (
 	offlineSweepEvery = 30 * time.Second
 	// Long enough for a suspended database to wake up and migrate.
 	startupTimeout = 60 * time.Second
+	// demoMaxAge is how old demo data may be at boot before it is reset.
+	demoMaxAge = 24 * time.Hour
 )
 
 func main() {
@@ -99,12 +101,19 @@ func run() error {
 	return nil
 }
 
-// startDemo creates the demo company if it is missing, then runs its simulator
+// startDemo creates the demo company if it is missing, resets it if a nightly
+// reset was missed, then runs its simulator
 // and nightly reset until ctx ends. A failed seed only costs the demo: the
 // server keeps serving, and the nightly reset seeds again.
 func startDemo(ctx context.Context, pool *pgxpool.Pool, hub *realtime.Hub, tracker *activity.Tracker) {
 	if err := demo.SeedIfEmpty(ctx, pool); err != nil {
 		log.Printf("demo: seed: %v", err)
+	}
+	// A server asleep at 03:00 missed the nightly reset; catch up on boot.
+	if reset, err := demo.ResetIfStale(ctx, pool, demoMaxAge); err != nil {
+		log.Printf("demo: catch-up reset: %v", err)
+	} else if reset {
+		log.Print("demo: missed nightly reset done")
 	}
 	seed := uint64(time.Now().UnixNano())
 	sim := demo.NewSimulator(pool, hub, rand.New(rand.NewPCG(seed, seed)))
