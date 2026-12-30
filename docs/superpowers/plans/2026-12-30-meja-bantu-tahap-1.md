@@ -24,7 +24,7 @@
 - Agent privacy mode on by default: Windows user names and personal paths are stripped, hostname replaced with an alias.
 - Passwords: argon2id. Session cookie `HttpOnly`, `Secure`, `SameSite=Lax`; CSRF token on every state-changing request. Rate limit on login and agent endpoints.
 - Secrets only in Render env vars / GitHub Secrets. Never in the repo.
-- Keep-alive: GitHub Actions hits `/healthz` every 10 minutes.
+- Keep-alive: GitHub Actions hits `/livez` (no database access) every 10 minutes; `/healthz` keeps its database check for diagnosis.
 - Commits: Conventional Commits, Indonesian description, ending with the session trailer line. No model names in commits or files.
 
 ## Review Focus
@@ -260,9 +260,9 @@ README.md, docs/panduan.md, docs/arsitektur.md
 
 **Interfaces:**
 - `Dockerfile`: multi-stage (node build web → go build with embed → distroless static), listens on `$PORT`.
-- `render.yaml`: one free web service, health check `/healthz`, env vars `DATABASE_URL`, `SESSION_KEY`, `BASE_URL`, `DEMO_ENABLED=true` (secret values set in the Render dashboard by the owner).
+- `render.yaml`: one free web service, health check `/livez`, env vars `DATABASE_URL`, `SESSION_KEY`, `BASE_URL`, `DEMO_ENABLED=true` (secret values set in the Render dashboard by the owner).
 - `ci.yml`: on push/PR: `go vet`, `go test ./...` with a `postgres:16` service, web unit tests, Playwright e2e, Windows agent cross-build.
-- `keepalive.yml`: `schedule: cron "*/10 * * * *"` runs `curl -fsS $BASE_URL/healthz`, with `BASE_URL` from repo variables.
+- `keepalive.yml`: `schedule: cron "*/10 * * * *"` runs `curl -fsS $BASE_URL/livez`, with `BASE_URL` from repo variables.
 - `release-agent.yml`: on tag `v*`, build `meja-bantu-agent.exe`, attach to the GitHub Release with SHA-256.
 - README (English): what it is, GIF, live demo link + demo accounts, architecture diagram, how to install the agent, tech stack, "what I learned". `docs/panduan.md` is the Indonesian guide for enrolling a real PC.
 - [ ] **Step 1:** Run `docker build .` and `docker run` with a local Postgres. Expected: `/healthz` 200 and `/masuk` loads.

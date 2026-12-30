@@ -67,6 +67,12 @@ diperlukan untuk mendaftarkan laptop. Akun demo tidak bisa melakukannya.
 6. Cek di browser:
    - `ALAMAT/healthz` menampilkan `{"ok":true,"db":"up"}`.
    - `ALAMAT/masuk` menampilkan halaman masuk dengan tiga tombol demo.
+7. Cek alamat klien (perlu `TRUST_PROXY=true`): setelah membuka situs, buka
+   **Logs** di Render dan cari baris `X-Forwarded-For has N entries`. Baris ini
+   muncul sekali setiap server menyala dan tidak memuat alamat IP. Nilai yang
+   benar adalah **1** (Render menambah tepat satu entri). Kalau lebih dari 1,
+   ada proxy lain di depan Render dan batas laju bisa salah orang; laporkan
+   sebelum situs dipakai publik.
 
 Paket yang dipakai harus **Free**. Kalau Render meminta kartu saat memakai
 Blueprint, batalkan, lalu buat manual: **New** > **Web Service**, pilih repo,
@@ -94,8 +100,15 @@ Catatan:
 
 - Jadwal GitHub sering terlambat, jadi sesekali situs tetap tidur dan butuh
   sekitar satu menit untuk bangun.
-- GitHub mematikan jadwal kalau repo publik tidak ada aktivitas 60 hari.
+- GitHub mematikan jadwal kalau repo tidak ada aktivitas 60 hari.
   Aktifkan lagi di tab **Actions**.
+- Paket gratis Render memberi 750 jam instance per bulan per akun. Satu layanan
+  yang selalu bangun memakai hampir semuanya, jadi jangan pakai akun yang sama
+  untuk layanan gratis lain.
+- Selama laptop dengan agen menyala, heartbeat-nya setiap menit membuat
+  database Neon tidak pernah tidur. Setelah peluncuran, buka dashboard Neon
+  **seminggu sekali** dan cek pemakaian komputasi (compute hours) masih jauh
+  dari batas paket gratis.
 - Sebelum menunjukkan demo ke orang lain, buka dulu situsnya sekali.
 
 ## 4. Rilis agen (v0.1.0)

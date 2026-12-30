@@ -51,7 +51,7 @@ Ukuran keberhasilan: seorang rekruter membuka satu link, login dengan akun demo,
 | B | Go + React di Render (gratis) + Neon PostgreSQL (gratis), ditambah skrip instalasi Ubuntu yang diuji di CI | Rp0 tanpa kartu; kode sama dengan A; cerita Linux tetap ada lewat skrip dan runbook | Render tidur setelah 15 menit tanpa pengunjung | **Dipilih** |
 | C | Cloudflare Workers + D1 (TypeScript) | Gratis, cepat, sudah pernah dipakai | Tidak ada Go, PostgreSQL, maupun Linux, padahal itu gap yang ingin ditutup | Ditolak |
 
-Untuk masalah server tidur di B: workflow GitHub Actions terjadwal membuka endpoint `/healthz` setiap 10 menit (gratis di repo publik). Jatah gratis Render, sekitar 750 jam per bulan, cukup untuk satu layanan menyala penuh. Pemilik menyerahkan pilihan teknis ke Claude dan meminta solusi yang gratis, lalu B dipilih.
+Untuk masalah server tidur di B: workflow GitHub Actions terjadwal membuka endpoint `/livez` setiap 10 menit (gratis di repo publik). `/livez` tidak menyentuh database supaya Neon tetap bisa tidur; `/healthz` tetap memeriksa database untuk diagnosis. Jatah gratis Render, sekitar 750 jam per bulan, cukup untuk satu layanan menyala penuh. Pemilik menyerahkan pilihan teknis ke Claude dan meminta solusi yang gratis, lalu B dipilih.
 
 ## 5. Arsitektur
 

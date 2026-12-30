@@ -141,7 +141,10 @@ The step-by-step guide, including deployment, is [docs/panduan.md](docs/panduan.
 - **Keys are stored hashed.** Agent keys, enrollment tokens and session tokens
   are kept as SHA-256 hashes; passwords as argon2id.
 - Session cookies are `HttpOnly`, `Secure` and `SameSite=Lax`; state-changing
-  requests need a CSRF token; login and agent endpoints are rate limited.
+  requests need a CSRF token and a JSON body (`415` otherwise); login, agent
+  endpoints (per key and per IP) and ticket writes are rate limited, the shared
+  demo accounts per client address.
+- Responses carry `X-Content-Type-Options: nosniff`, and HSTS behind HTTPS.
 - Secrets live only in the hosting provider's environment variables.
 - The agent has no way to run commands sent by the server.
 

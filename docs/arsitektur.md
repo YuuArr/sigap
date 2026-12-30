@@ -68,16 +68,26 @@ Semua aturan dicek di server dan punya tes.
 ## Pilihan karena paket gratis
 
 - **Render** tidur setelah 15 menit tanpa permintaan. GitHub Actions memanggil
-  `/livez` setiap 10 menit.
+  `/livez` setiap 10 menit. Paket gratis Render memberi 750 jam instance per
+  bulan per akun; satu layanan yang selalu bangun memakai sekitar 720-744 jam,
+  jadi jangan jalankan layanan gratis lain di akun yang sama.
+- GitHub mematikan workflow terjadwal (keep-alive) kalau repo tidak ada
+  aktivitas selama 60 hari. Setelah itu Render kembali tidur sampai ada
+  pengunjung; aktifkan lagi di tab **Actions**.
 - **Neon** menidurkan komputasinya kalau tidak ada query. Karena itu `/livez`
   (dipakai health check Render dan keep-alive) tidak menyentuh database.
   `/healthz` tetap mengecek database untuk diagnosis manual.
 - **Simulator dan penyapu offline** hanya bekerja saat ada browser tersambung
-  atau ada permintaan `/api` dalam 15 menit terakhir. Saat bangun, semua PC
+  atau ada permintaan dari pengguna yang sudah masuk dalam 15 menit terakhir.
+  Permintaan anonim, `/livez`, dan agen tidak dihitung. WebSocket ditutup
+  server setelah 30 menit lalu tersambung ulang (sesi diperiksa lagi), setiap
+  akun paling banyak 5 socket, dan tab yang tersembunyi lebih dari 5 menit
+  melepas socket-nya. Saat bangun, semua PC
   simulasi yang menyala langsung mengirim heartbeat lagi.
 - Agen asli tetap mengirim heartbeat setiap menit, jadi selama laptop asli
-  menyala database ikut terjaga dan jatah komputasi Neon terpakai. Pantau di
-  dashboard Neon; kalau mendekati batas, matikan layanan agen saat tidak perlu.
+  menyala Neon tidak pernah tidur dan jatah komputasinya terus terpakai. Cek
+  pemakaian di dashboard Neon setiap minggu setelah peluncuran; kalau mendekati
+  batas, matikan layanan agen saat tidak perlu.
 - Koneksi database didaur ulang dan diperiksa, karena Neon memutus koneksi yang menganggur.
 
 ## Penyimpanan data
@@ -87,9 +97,12 @@ Semua aturan dicek di server dan punya tes.
 | Metrik perangkat | 7 hari |
 | Sesi login | sampai kedaluwarsa (7 hari) |
 | Data demo | dibangun ulang setiap malam |
-| Tiket, komentar, pengguna, perangkat asli, log audit | tidak dihapus otomatis |
+| Log audit akun demo (termasuk tiket simulasi) | 7 hari |
+| Tiket, komentar, pengguna, perangkat asli, log audit akun asli | tidak dihapus otomatis |
 
-Pembersihan berjalan saat server mulai dan setiap hari pukul 03:30 WIB.
+Pembersihan berjalan saat server mulai dan setiap hari pukul 03:30 WIB. Kalau
+server sedang tidur pada pukul 03:00, reset demo dikerjakan saat server menyala
+lagi (bila data demo sudah lebih dari 24 jam).
 
 ## Build dan deploy
 
