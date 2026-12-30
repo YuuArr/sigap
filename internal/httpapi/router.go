@@ -41,6 +41,7 @@ func NewRouter(d Deps) http.Handler {
 		r.Use(d.Activity.Middleware)
 	}
 	r.Get("/healthz", healthz(d.Pool))
+	r.Get("/livez", livez)
 	r.Get("/api/config", publicConfig(d.Config))
 	r.NotFound(notFound(d.Static))
 	r.MethodNotAllowed(methodNotAllowed(d.Static))
@@ -100,6 +101,12 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 
 func writeJSONError(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, map[string]string{"error": message})
+}
+
+// livez says the process serves requests. Health checks and uptime pings use it
+// so that they never wake a suspended database.
+func livez(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 type health struct {

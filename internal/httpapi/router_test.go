@@ -42,3 +42,12 @@ func TestHealthzDown(t *testing.T) {
 
 	assertHealth(t, getHealthz(pool), http.StatusServiceUnavailable, `{"ok":false,"db":"down"}`)
 }
+
+// Uptime pings must not wake a suspended database.
+func TestLivezIgnoresDatabase(t *testing.T) {
+	rec := httptest.NewRecorder()
+	// A nil pool panics if the handler touches the database.
+	httpapi.NewRouter(httpapi.Deps{}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/livez", nil))
+
+	assertHealth(t, rec, http.StatusOK, `{"ok":true}`)
+}

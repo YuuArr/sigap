@@ -19,8 +19,9 @@ import (
 	"unicode/utf8"
 )
 
-// Version is sent as the User-Agent.
-const Version = "agent/0.1.0"
+// Version is sent as the User-Agent. Release builds set it from the tag with
+// -ldflags "-X github.com/YuuArr/meja-bantu/agent/client.Version=agent/1.2.3".
+var Version = "agent/0.1.0"
 
 const (
 	// Interval is how often a heartbeat is sent.

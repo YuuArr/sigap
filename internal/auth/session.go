@@ -85,6 +85,16 @@ func findSession(ctx context.Context, pool *pgxpool.Pool, token string) (session
 	return s, nil
 }
 
+// DeleteExpiredSessions removes the sessions nobody can use any more and
+// returns how many there were.
+func DeleteExpiredSessions(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
+	tag, err := pool.Exec(ctx, `DELETE FROM sessions WHERE expires_at <= now()`)
+	if err != nil {
+		return 0, fmt.Errorf("delete expired sessions: %w", err)
+	}
+	return tag.RowsAffected(), nil
+}
+
 // sessionCookie builds the cookie; a negative maxAge deletes it.
 func sessionCookie(token string, maxAge int, secure bool) *http.Cookie {
 	return &http.Cookie{

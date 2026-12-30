@@ -20,10 +20,10 @@ import (
 	"github.com/YuuArr/meja-bantu/agent/privacy"
 )
 
-const (
-	maxNameLen = 64
+const maxNameLen = 64
 
-	usage = `Agen Meja Bantu (` + client.Version + `)
+// A variable because client.Version is stamped at build time.
+var usage = `Agen Meja Bantu (` + client.Version + `)
 
 Pemakaian:
   meja-bantu-agent enroll --server https://... --token TOKEN [--division NAMA] [--alias NAMA] [--privacy=false]
@@ -34,7 +34,6 @@ Pemakaian:
 Mode privasi aktif secara bawaan: nama komputer diganti alias dan nama pengguna
 disamarkan. Di Windows, jalankan sebagai Administrator.
 `
-)
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

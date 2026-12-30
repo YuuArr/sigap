@@ -29,6 +29,8 @@ const (
 	readHeaderTimeout = 10 * time.Second
 	shutdownTimeout   = 10 * time.Second
 	offlineSweepEvery = 30 * time.Second
+	// Long enough for a suspended database to wake up and migrate.
+	startupTimeout = 60 * time.Second
 )
 
 func main() {
@@ -45,7 +47,9 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := db.Open(ctx, cfg.DatabaseURL)
+	openCtx, cancelOpen := context.WithTimeout(ctx, startupTimeout)
+	pool, err := db.Open(openCtx, cfg.DatabaseURL)
+	cancelOpen()
 	if err != nil {
 		return fmt.Errorf("database: %w", err)
 	}
@@ -56,10 +60,9 @@ func run() error {
 	// suspend its compute.
 	tracker := activity.NewTracker(hub)
 	go devices.RunOfflineSweeper(ctx, pool, hub, offlineSweepEvery, tracker.Active)
+	go runDailyMaintenance(ctx, pool)
 	if cfg.DemoEnabled {
-		if err := startDemo(ctx, pool, hub, tracker); err != nil {
-			return fmt.Errorf("demo: %w", err)
-		}
+		startDemo(ctx, pool, hub, tracker)
 	}
 
 	srv := &http.Server{
@@ -86,15 +89,15 @@ func run() error {
 }
 
 // startDemo creates the demo company if it is missing, then runs its simulator
-// and nightly reset until ctx ends.
-func startDemo(ctx context.Context, pool *pgxpool.Pool, hub *realtime.Hub, tracker *activity.Tracker) error {
+// and nightly reset until ctx ends. A failed seed only costs the demo: the
+// server keeps serving, and the nightly reset seeds again.
+func startDemo(ctx context.Context, pool *pgxpool.Pool, hub *realtime.Hub, tracker *activity.Tracker) {
 	if err := demo.SeedIfEmpty(ctx, pool); err != nil {
-		return err
+		log.Printf("demo: seed: %v", err)
 	}
 	seed := uint64(time.Now().UnixNano())
 	sim := demo.NewSimulator(pool, hub, rand.New(rand.NewPCG(seed, seed)))
 	sim.Active = tracker.Active
 	go sim.Run(ctx)
 	go demo.RunNightlyReset(ctx, pool)
-	return nil
 }
