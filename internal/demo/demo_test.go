@@ -3,6 +3,8 @@ package demo
 import (
 	"context"
 	"math/rand/v2"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -90,6 +92,27 @@ func TestSeedProblemCounts(t *testing.T) {
 	expect(t, pool, 3, `SELECT count(*) FROM devices WHERE is_simulated AND last_seen_at < now() - interval '3 minutes'`)
 }
 
+// A fresh demo shows a day of history: 24 hours of 5-minute points per PC,
+// ending at its last heartbeat, on the same side of the warning thresholds as
+// its current state.
+func TestSeedBackfills24HoursOfMetrics(t *testing.T) {
+	pool := seeded(t)
+	expect(t, pool, 40*historyPoints, `SELECT count(*) FROM device_metrics`)
+	expect(t, pool, 40, `SELECT count(*) FROM (SELECT device_id FROM device_metrics GROUP BY device_id
+		HAVING count(*) = `+strconv.Itoa(historyPoints)+`
+		   AND max(at) - min(at) = interval '24 hours'
+		   AND count(DISTINCT at) = count(*)) x`)
+	// History ends at the last heartbeat, offline PCs included.
+	expect(t, pool, 40, `SELECT count(*) FROM devices d WHERE d.is_simulated
+		AND d.last_seen_at = (SELECT max(at) FROM device_metrics WHERE device_id = d.id)`)
+	// Warning PCs stay at or above 90%, healthy ones below.
+	byDevice := `FROM device_metrics m JOIN (SELECT d.id, l.ram_pct AS ram, ` + strings.ReplaceAll(maxDisk, "m.", "l.") + ` AS disk ` +
+		strings.Replace(latest, "m ON true", "l ON true", 1) + `) cur ON cur.id = m.device_id`
+	expect(t, pool, 0, `SELECT count(*) `+byDevice+` WHERE (cur.ram >= 90) <> (m.ram_pct >= 90)`)
+	expect(t, pool, 0, `SELECT count(*) `+byDevice+` WHERE (cur.disk >= 90) <> (`+maxDisk+` >= 90)`)
+	expect(t, pool, 4*historyPoints, `SELECT count(*) FROM device_metrics WHERE ram_pct >= 90`)
+}
+
 func TestSimulatorTickUsesRecordHeartbeat(t *testing.T) {
 	ctx := context.Background()
 	pool := seeded(t)
@@ -111,13 +134,13 @@ func TestSimulatorTickUsesRecordHeartbeat(t *testing.T) {
 			t.Fatalf("event leaks outside the demo: %+v", ev)
 		}
 	}
-	expect(t, pool, 40+30*37, `SELECT count(*) FROM device_metrics`)
+	expect(t, pool, 40*historyPoints+30*37, `SELECT count(*) FROM device_metrics`)
 	expect(t, pool, 37, `SELECT count(*) FROM devices WHERE last_seen_at > now() - interval '1 minute'`)
 	expect(t, pool, 4, `SELECT count(*) `+latest+` AND m.ram_pct >= 90`)
 	expect(t, pool, 3, `SELECT count(*) `+latest+` AND `+maxDisk+` >= 90`)
 	// Smooth drift.
 	expect(t, pool, 0, `SELECT count(*) FROM (SELECT abs(ram_pct - lag(ram_pct) OVER w) AS d
-		FROM device_metrics WINDOW w AS (PARTITION BY device_id ORDER BY id)) x WHERE d > 3`)
+		FROM device_metrics WINDOW w AS (PARTITION BY device_id ORDER BY at, id)) x WHERE d > 3`)
 }
 
 func TestSimulatorSkipsWhileIdleAndCatchesUp(t *testing.T) {
@@ -215,7 +238,7 @@ func TestResetIsIdempotent(t *testing.T) {
 		}
 		expect(t, pool, want, demoCounts)
 	}
-	expect(t, pool, 40, `SELECT count(*) FROM device_metrics`)
+	expect(t, pool, 40*historyPoints, `SELECT count(*) FROM device_metrics`)
 }
 
 func TestResetDeletesNothingWhenSeedingFails(t *testing.T) {

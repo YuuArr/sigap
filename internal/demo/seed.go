@@ -27,6 +27,11 @@ const (
 	// lockKey serialises seeding and resetting between server processes.
 	lockKey = 0x6d656a61 // "meja"
 
+	// historyPoints is one day of 5-minute measurements per PC, the latest
+	// included, so that a fresh demo already shows charts.
+	historyPoints = 24*12 + 1
+	historyStep   = 5 * time.Minute
+
 	roleEmployee = "karyawan"
 	osName       = "Windows 11 Pro 23H2"
 )
@@ -143,6 +148,9 @@ func seed(ctx context.Context, tx pgx.Tx, hashes []string) error {
 	if err := seedDevices(ctx, tx, rng, members); err != nil {
 		return err
 	}
+	if err := backfillMetrics(ctx, tx); err != nil {
+		return err
+	}
 	return seedTickets(ctx, tx, rng, now, members)
 }
 
@@ -206,6 +214,30 @@ func seedDevices(ctx context.Context, tx pgx.Tx, rng *mrand.Rand, members []memb
 			string(services)); err != nil {
 			return fmt.Errorf("insert metrics of demo device %d: %w", n, err)
 		}
+	}
+	return nil
+}
+
+// backfillMetrics adds, in one statement, the day before each simulated PC's
+// only measurement: one point every 5 minutes ending at its last heartbeat.
+// Memory and CPU wave gently from the latest values, staying on the same side
+// of the warning threshold; drives keep their latest values.
+func backfillMetrics(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, `INSERT INTO device_metrics
+		(device_id, at, cpu_pct, ram_pct, ram_total_mb, disks, uptime_s, startup_count, services)
+		SELECT m.device_id, m.at - make_interval(secs => $1 * i),
+		  least(95, greatest(2, m.cpu_pct + 10 * (sin(i / 5.0 + m.device_id) - sin(m.device_id)))),
+		  CASE WHEN m.ram_pct >= $2
+		    THEN least(98, greatest($2 + 0.5, m.ram_pct + 4 * sin(i / 6.0)))
+		    ELSE least($2 - 2, greatest(10, m.ram_pct + 4 * sin(i / 6.0))) END,
+		  m.ram_total_mb, m.disks, greatest(m.uptime_s - $1 * i, 60), m.startup_count, m.services
+		FROM device_metrics m
+		JOIN devices d ON d.id = m.device_id AND d.is_simulated
+		CROSS JOIN generate_series(1, $3::int) AS i
+		ORDER BY m.device_id, i DESC`,
+		historyStep.Seconds(), devices.RAMWarnPct, historyPoints-1)
+	if err != nil {
+		return fmt.Errorf("backfill demo metrics: %w", err)
 	}
 	return nil
 }
