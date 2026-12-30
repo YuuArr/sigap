@@ -1,9 +1,10 @@
 import { Link, useSearchParams } from 'react-router'
 import { query } from '../api/client'
-import { PRIORITIES, TICKET_STATUSES, type StaffMember, type TicketPage } from '../api/types'
+import { OPEN_FILTER, PRIORITIES, TICKET_STATUSES, type StaffMember, type TicketPage } from '../api/types'
 import { useApi } from '../api/useApi'
 import { isStaff, useUser } from '../auth/AuthContext'
 import { badgeLabel } from '../components/StatusBadge'
+import { SearchInput } from '../components/SearchInput'
 import { Empty, ErrorBox, Loading, PageHead } from '../components/States'
 import { TicketTable } from '../components/TicketList'
 import { useLiveRefresh } from '../live/LiveContext'
@@ -49,18 +50,13 @@ export function TicketsPage() {
         <form className="filters" role="search" onSubmit={(e) => e.preventDefault()}>
           <div className="field field--grow">
             <label htmlFor="t-q">Cari judul</label>
-            <input
-              id="t-q"
-              className="input"
-              type="search"
-              value={filters.q}
-              onChange={(e) => set('q', e.target.value)}
-            />
+            <SearchInput id="t-q" value={filters.q} onSearch={(v) => set('q', v)} />
           </div>
           <div className="field">
             <label htmlFor="t-status">Status</label>
             <select id="t-status" className="select" value={filters.status} onChange={(e) => set('status', e.target.value)}>
               <option value="">Semua status</option>
+              <option value={OPEN_FILTER}>Belum selesai</option>
               {TICKET_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {badgeLabel(s)}

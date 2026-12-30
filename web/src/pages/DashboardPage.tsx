@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { PRIORITIES, isRedacted, type AnyDevice, type Summary, type TicketPage } from '../api/types'
+import { OPEN_FILTER, PRIORITIES, isRedacted, type AnyDevice, type Summary, type TicketPage } from '../api/types'
 import { useApi } from '../api/useApi'
 import { FleetMap } from '../components/FleetMap'
 import { badgeLabel, StatusBadge } from '../components/StatusBadge'
@@ -43,7 +43,7 @@ function OpenTickets({ summary }: { summary: Summary }) {
       <ul className="prio-list">
         {[...PRIORITIES].reverse().map((p) => (
           <li key={p}>
-            <Link to={`/tiket?priority=${p}`} className="prio-list__row">
+            <Link to={`/tiket?status=${OPEN_FILTER}&priority=${p}`} className="prio-list__row">
               <StatusBadge status={p} />
               <span className="prio-list__value">{summary.openTickets[p]}</span>
             </Link>

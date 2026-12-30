@@ -12,8 +12,10 @@ import (
 )
 
 const (
-	StatusNew    = "baru"
-	StatusDone   = "selesai"
+	StatusNew  = "baru"
+	StatusDone = "selesai"
+	// StatusOpen is a list filter, not a status: every ticket not yet done.
+	StatusOpen   = "terbuka"
 	roleEmployee = "karyawan"
 
 	defaultPriority = "sedang"

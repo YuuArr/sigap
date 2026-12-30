@@ -4,6 +4,8 @@ export type TicketStatus = 'baru' | 'dikerjakan' | 'menunggu' | 'selesai'
 export type Priority = 'rendah' | 'sedang' | 'tinggi' | 'kritis'
 
 export const TICKET_STATUSES: TicketStatus[] = ['baru', 'dikerjakan', 'menunggu', 'selesai']
+/** OPEN_FILTER lists every ticket that is not done; it is a filter, not a status. */
+export const OPEN_FILTER = 'terbuka'
 export const PRIORITIES: Priority[] = ['rendah', 'sedang', 'tinggi', 'kritis']
 export const DEVICE_STATUSES: DeviceStatus[] = ['online', 'peringatan', 'offline']
 export const DIVISIONS = ['Keuangan', 'Pemasaran', 'Operasional', 'SDM'] as const

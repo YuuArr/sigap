@@ -218,8 +218,11 @@ func (h *Handler) summary(w http.ResponseWriter, r *http.Request) {
 	for _, d := range found {
 		counts.Devices[d.status(now)]++
 	}
+	// The same tickets as the list filter tickets.StatusOpen, which the
+	// dashboard links to.
 	rows, err := h.pool.Query(r.Context(),
-		`SELECT priority, count(*) FROM tickets WHERE status <> 'selesai' AND is_demo = $1 GROUP BY priority`, u.IsDemo)
+		`SELECT priority, count(*) FROM tickets WHERE status <> $1 AND is_demo = $2 GROUP BY priority`,
+		tickets.StatusDone, u.IsDemo)
 	if err != nil {
 		internalError(w, err)
 		return

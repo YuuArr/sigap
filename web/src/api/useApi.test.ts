@@ -35,3 +35,32 @@ describe('useApi', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe('useApi path change', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('clears the old error when the path changes', async () => {
+    let release: (r: Response) => void = () => {}
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string) =>
+        path === '/api/a'
+          ? new Response(JSON.stringify({ error: 'Gagal.' }), { status: 500 })
+          : new Promise<Response>((resolve) => {
+              release = resolve
+            }),
+      ),
+    )
+    const { result, rerender } = renderHook(({ path }) => useApi<{ ok: boolean }>(path), {
+      initialProps: { path: '/api/a' },
+    })
+    await waitFor(() => expect(result.current.error?.message).toBe('Gagal.'))
+
+    rerender({ path: '/api/b' })
+    expect(result.current.error).toBeNull()
+    expect(result.current.loading).toBe(true)
+
+    act(() => release(new Response(JSON.stringify({ ok: true }), { status: 200 })))
+    await waitFor(() => expect(result.current.data).toEqual({ ok: true }))
+  })
+})

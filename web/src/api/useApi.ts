@@ -26,6 +26,8 @@ export function useApi<T>(path: string | null, { keepPrevious = false } = {}): A
     let cancelled = false
     if (lastPath.current !== path) {
       lastPath.current = path
+      // An error belongs to the old path; never show it under the new one.
+      setError(null)
       if (!keepPrevious) setData(undefined)
     }
     setLoading(true)

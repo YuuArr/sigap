@@ -4,6 +4,7 @@ import { DEVICE_STATUSES, DIVISIONS, isRedacted, type AnyDevice } from '../api/t
 import { useApi } from '../api/useApi'
 import { DeviceName } from '../components/DeviceName'
 import { Meter } from '../components/Meter'
+import { SearchInput } from '../components/SearchInput'
 import { badgeLabel, StatusBadge } from '../components/StatusBadge'
 import { Empty, ErrorBox, Loading, PageHead } from '../components/States'
 import { problemText } from '../devices'
@@ -77,14 +78,7 @@ export function DevicesPage() {
         <form className="filters" role="search" onSubmit={(e) => e.preventDefault()}>
           <div className="field field--grow">
             <label htmlFor="f-q">Cari nama PC</label>
-            <input
-              id="f-q"
-              className="input"
-              type="search"
-              value={q}
-              placeholder="mis. PC-KEU-03"
-              onChange={(e) => set('q', e.target.value)}
-            />
+            <SearchInput id="f-q" value={q} placeholder="mis. PC-KEU-03" onSearch={(v) => set('q', v)} />
           </div>
           <div className="field">
             <label htmlFor="f-status">Status</label>

@@ -167,7 +167,9 @@ func (s *Store) List(ctx context.Context, u auth.User, f Filter) (Page, error) {
 		args = append(args, value)
 		where += fmt.Sprintf(" AND "+condition, len(args))
 	}
-	if f.Status != "" {
+	if f.Status == StatusOpen {
+		add("t.status <> $%d", StatusDone)
+	} else if f.Status != "" {
 		if err := checkStatus(f.Status); err != nil {
 			return page, err
 		}

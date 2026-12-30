@@ -249,3 +249,37 @@ func TestStoreChangeIsAtomic(t *testing.T) {
 		}
 	}
 }
+
+// "terbuka" lists every ticket that is not done, as the dashboard counts them.
+func TestStoreListOpenTickets(t *testing.T) {
+	pool := testutil.NewDB(t)
+	ctx := context.Background()
+	s := tickets.NewStore(pool)
+	emp := addUser(t, pool, "a@uji", "karyawan", false)
+	staff := addUser(t, pool, "tek@uji", "teknisi", false)
+	for _, status := range []string{"baru", "dikerjakan", "menunggu", "selesai"} {
+		tk := create(t, s, emp, "Tiket "+status)
+		if status == "baru" {
+			continue
+		}
+		if _, _, err := s.Update(ctx, staff, tk.ID, tickets.Patch{Status: &status}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	page, err := s.List(ctx, staff, tickets.Filter{Status: tickets.StatusOpen})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Total != 3 {
+		t.Fatalf("open = %d, want 3", page.Total)
+	}
+	for _, tk := range page.Tickets {
+		if tk.Status == tickets.StatusDone {
+			t.Fatalf("done ticket listed: %+v", tk)
+		}
+	}
+	if _, err := s.List(ctx, staff, tickets.Filter{Status: "tutup"}); err == nil {
+		t.Fatal("unknown status accepted")
+	}
+}
