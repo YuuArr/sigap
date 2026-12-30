@@ -1,0 +1,51 @@
+// Package httpapi assembles the HTTP routes of the server.
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/YuuArr/meja-bantu/internal/config"
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Long enough for a sleeping Neon database to wake up.
+const healthTimeout = 5 * time.Second
+
+type Deps struct {
+	Pool   *pgxpool.Pool
+	Config config.Config
+}
+
+func NewRouter(d Deps) http.Handler {
+	r := chi.NewRouter()
+	r.Get("/healthz", healthz(d.Pool))
+	return r
+}
+
+type health struct {
+	OK bool   `json:"ok"`
+	DB string `json:"db"`
+}
+
+func healthz(pool *pgxpool.Pool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), healthTimeout)
+		defer cancel()
+
+		status, body := http.StatusOK, health{OK: true, DB: "up"}
+		if err := pool.Ping(ctx); err != nil {
+			log.Printf("healthz: database ping: %v", err)
+			status, body = http.StatusServiceUnavailable, health{OK: false, DB: "down"}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		if err := json.NewEncoder(w).Encode(body); err != nil {
+			log.Printf("healthz: write response: %v", err)
+		}
+	}
+}
