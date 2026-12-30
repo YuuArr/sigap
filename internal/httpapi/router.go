@@ -11,6 +11,7 @@ import (
 	"github.com/YuuArr/meja-bantu/internal/auth"
 	"github.com/YuuArr/meja-bantu/internal/config"
 	"github.com/YuuArr/meja-bantu/internal/realtime"
+	"github.com/YuuArr/meja-bantu/internal/tickets"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -32,9 +33,15 @@ func NewRouter(d Deps) http.Handler {
 	// Browser API: routes registered here know the signed-in user and are CSRF
 	// protected. Guard them with auth.RequireUser or auth.RequireRole.
 	authHandler := auth.NewHandler(d.Pool, d.Config)
+	// A nil *Hub must not become a non-nil Publisher.
+	var publisher tickets.Publisher
+	if d.Hub != nil {
+		publisher = d.Hub
+	}
 	r.Group(func(api chi.Router) {
 		api.Use(authHandler.LoadSession, auth.CSRF)
 		authHandler.Routes(api)
+		tickets.NewHandler(d.Pool, publisher).Routes(api)
 		if d.Hub != nil {
 			api.With(auth.RequireUser).Method(http.MethodGet, "/api/ws", d.Hub.Handler())
 		}
