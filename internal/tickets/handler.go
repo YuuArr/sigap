@@ -18,7 +18,8 @@ const (
 	// Room for a full-length body even when every character is JSON-escaped.
 	maxRequestBytes = 64 << 10
 	maxPage         = 1_000_000
-	// New tickets and comments share this budget per user.
+	// New tickets, comments and changes share this budget per user; demo
+	// accounts, which everybody shares, have it per user and client address.
 	maxWrites   = 30
 	writeWindow = 15 * time.Minute
 
@@ -26,7 +27,7 @@ const (
 	msgNotFound   = "Tiket tidak ditemukan."
 	msgForbidden  = "Anda tidak memiliki akses."
 	msgInternal   = "Terjadi kesalahan pada server."
-	msgTooMany    = "Terlalu banyak tiket atau komentar. Coba lagi dalam 15 menit."
+	msgTooMany    = "Terlalu banyak perubahan tiket. Coba lagi dalam 15 menit."
 )
 
 // Publisher is satisfied by *realtime.Hub.
@@ -38,13 +39,16 @@ type Publisher interface {
 type Handler struct {
 	store *Store
 	pub   Publisher
-	// writes stops one account from filling the free database.
-	writes *auth.Limiter
+	// writes stops one account, or one visitor of a shared demo account, from
+	// filling the free database.
+	writes     *auth.Limiter
+	trustProxy bool
 }
 
 // NewHandler returns a handler; with a nil pub no live updates are sent.
-func NewHandler(pool *pgxpool.Pool, pub Publisher) *Handler {
-	return &Handler{store: NewStore(pool), pub: pub, writes: auth.NewLimiter(maxWrites, writeWindow)}
+// trustProxy is config.Config.TrustProxy, for the client address.
+func NewHandler(pool *pgxpool.Pool, pub Publisher, trustProxy bool) *Handler {
+	return &Handler{store: NewStore(pool), pub: pub, writes: auth.NewLimiter(maxWrites, writeWindow), trustProxy: trustProxy}
 }
 
 // Routes registers the ticket routes. The router must already use
@@ -55,14 +59,18 @@ func (h *Handler) Routes(r chi.Router) {
 	user.With(h.limitWrites).Post("/api/tickets", h.create)
 	user.Get("/api/tickets/{id}", h.get)
 	user.With(h.limitWrites).Post("/api/tickets/{id}/comments", h.comment)
-	r.With(auth.RequireRole(staffRoles...)).Patch("/api/tickets/{id}", h.update)
+	r.With(auth.RequireRole(staffRoles...), h.limitWrites).Patch("/api/tickets/{id}", h.update)
 }
 
 // limitWrites must run after auth.RequireUser.
 func (h *Handler) limitWrites(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		u, _ := auth.UserFrom(r.Context())
-		if !h.writes.Allow(strconv.FormatInt(u.ID, 10)) {
+		key := strconv.FormatInt(u.ID, 10)
+		if u.IsDemo {
+			key += "@" + auth.ClientIP(r, h.trustProxy)
+		}
+		if !h.writes.Allow(key) {
 			writeError(w, http.StatusTooManyRequests, msgTooMany)
 			return
 		}

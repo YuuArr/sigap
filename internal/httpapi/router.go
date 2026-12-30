@@ -59,7 +59,7 @@ func NewRouter(d Deps) http.Handler {
 		api.Use(authHandler.LoadSession, touchSignedIn(d.Activity), auth.CSRF)
 		authHandler.Routes(api)
 		agents.Routes(api)
-		tickets.NewHandler(d.Pool, publisher).Routes(api)
+		tickets.NewHandler(d.Pool, publisher, d.Config.TrustProxy).Routes(api)
 		devices.NewHandler(d.Pool).Routes(api)
 		if d.Hub != nil {
 			api.With(auth.RequireUser).Method(http.MethodGet, "/api/ws", d.Hub.Handler())

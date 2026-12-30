@@ -41,7 +41,7 @@ func newEnv(t *testing.T) *env {
 	r.Group(func(api chi.Router) {
 		api.Use(authHandler.LoadSession, auth.CSRF)
 		authHandler.Routes(api)
-		tickets.NewHandler(pool, e.pub).Routes(api)
+		tickets.NewHandler(pool, e.pub, false).Routes(api)
 	})
 	e.h = r
 	return e
@@ -52,6 +52,8 @@ type client struct {
 	user   auth.User
 	cookie *http.Cookie
 	csrf   string
+	// ip is the client address; empty keeps httptest's 192.0.2.1.
+	ip string
 }
 
 // signIn creates a user with a real password and logs them in.
@@ -77,6 +79,12 @@ func (e *env) signIn(email, role string, demo bool) *client {
 
 func (c *client) do(method, path, body string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if c.ip != "" {
+		req.RemoteAddr = c.ip + ":1234"
+	}
 	if c.cookie != nil {
 		req.AddCookie(c.cookie)
 		req.Header.Set("X-CSRF-Token", c.csrf)
@@ -434,6 +442,33 @@ func TestWritesRateLimitedPerUser(t *testing.T) {
 	}
 	if tickets != 2 || comments != 29 {
 		t.Fatalf("tickets = %d, comments = %d", tickets, comments)
+	}
+}
+
+// Everybody shares the demo accounts, so one visitor must not use up the
+// budget of all the others; real accounts are limited per account wherever they are.
+func TestWritesOfDemoAccountsLimitedPerClientAddress(t *testing.T) {
+	e := newEnv(t)
+	for _, tc := range []struct {
+		email     string
+		demo      bool
+		otherCode int
+	}{
+		{"teknisi@demo.mejabantu", true, http.StatusCreated},
+		{"teknisi@sinar.test", false, http.StatusTooManyRequests},
+	} {
+		first := e.signIn(tc.email, "teknisi", tc.demo)
+		tk := first.create(sample)
+		// Status changes count too.
+		for i := range 29 {
+			first.patch(tk.ID, `{"priority":"`+[]string{"tinggi", "rendah"}[i%2]+`"}`)
+		}
+		first.expect(first.do(http.MethodPatch, path(tk.ID), `{"priority":"kritis"}`), http.StatusTooManyRequests)
+		first.expect(first.do(http.MethodPost, "/api/tickets", sample), http.StatusTooManyRequests)
+
+		elsewhere := *first
+		elsewhere.ip = "198.51.100.7"
+		elsewhere.expect(elsewhere.do(http.MethodPost, "/api/tickets", sample), tc.otherCode)
 	}
 }
 
