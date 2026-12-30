@@ -1,0 +1,40 @@
+# Pushing a tag such as v0.1.0 publishes the Windows agent with its SHA-256.
+name: Release agent
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      # Passed through the environment so a tag name is never run as script.
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Test the agent
+        run: go test ./agent/... ./cmd/agent
+      - name: Build
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "tag must look like v1.2.3"; exit 1; }
+          go build -trimpath \
+            -ldflags "-s -w -X github.com/YuuArr/meja-bantu/agent/client.Version=agent/${TAG#v}" \
+            -o meja-bantu-agent.exe ./cmd/agent
+          sha256sum meja-bantu-agent.exe > meja-bantu-agent.exe.sha256
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$TAG" meja-bantu-agent.exe meja-bantu-agent.exe.sha256
+          --verify-tag --title "Meja Bantu Agent $TAG" --generate-notes
