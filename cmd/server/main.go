@@ -15,6 +15,7 @@ import (
 	"github.com/YuuArr/meja-bantu/internal/config"
 	"github.com/YuuArr/meja-bantu/internal/db"
 	"github.com/YuuArr/meja-bantu/internal/httpapi"
+	"github.com/YuuArr/meja-bantu/internal/realtime"
 )
 
 const (
@@ -44,7 +45,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewRouter(httpapi.Deps{Pool: pool, Config: cfg}),
+		Handler:           httpapi.NewRouter(httpapi.Deps{Pool: pool, Config: cfg, Hub: realtime.NewHub(cfg.BaseURL)}),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 	serveErr := make(chan error, 1)

@@ -10,6 +10,7 @@ import (
 
 	"github.com/YuuArr/meja-bantu/internal/auth"
 	"github.com/YuuArr/meja-bantu/internal/config"
+	"github.com/YuuArr/meja-bantu/internal/realtime"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -20,6 +21,8 @@ const healthTimeout = 5 * time.Second
 type Deps struct {
 	Pool   *pgxpool.Pool
 	Config config.Config
+	// Hub serves GET /api/ws; the route is absent when nil.
+	Hub *realtime.Hub
 }
 
 func NewRouter(d Deps) http.Handler {
@@ -32,6 +35,9 @@ func NewRouter(d Deps) http.Handler {
 	r.Group(func(api chi.Router) {
 		api.Use(authHandler.LoadSession, auth.CSRF)
 		authHandler.Routes(api)
+		if d.Hub != nil {
+			api.With(auth.RequireUser).Method(http.MethodGet, "/api/ws", d.Hub.Handler())
+		}
 	})
 	return r
 }
