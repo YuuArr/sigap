@@ -23,10 +23,13 @@ import (
 const (
 	maxLoginFailures = 5
 	loginWindow      = 15 * time.Minute
-	maxBodyBytes     = 4 << 10
-	demoEmailDomain  = "@demo.mejabantu"
+	// Demo login needs no password and every call writes rows, so all calls count.
+	maxDemoLogins   = 20
+	maxBodyBytes    = 4 << 10
+	demoEmailDomain = "@demo.mejabantu"
 
-	msgBadRequest = "Permintaan tidak valid."
+	msgBadRequest    = "Permintaan tidak valid."
+	msgTooManyLogins = "Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit."
 )
 
 var roles = []string{"karyawan", "teknisi", "admin"}
@@ -45,10 +48,14 @@ type Handler struct {
 	pool   *pgxpool.Pool
 	cfg    config.Config
 	logins *Limiter
+	demos  *Limiter
 }
 
 func NewHandler(pool *pgxpool.Pool, cfg config.Config) *Handler {
-	return &Handler{pool: pool, cfg: cfg, logins: NewLimiter(maxLoginFailures, loginWindow)}
+	return &Handler{pool: pool, cfg: cfg,
+		logins: NewLimiter(maxLoginFailures, loginWindow),
+		demos:  NewLimiter(maxDemoLogins, loginWindow),
+	}
 }
 
 // Routes registers the auth routes. The router must already use LoadSession and CSRF.
@@ -76,7 +83,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	}
 	ip := ClientIP(r, h.cfg.TrustProxy)
 	if !h.logins.Allow(ip) {
-		writeError(w, http.StatusTooManyRequests, "Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.")
+		writeError(w, http.StatusTooManyRequests, msgTooManyLogins)
 		return
 	}
 
@@ -111,6 +118,11 @@ func (h *Handler) demoLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	if !slices.Contains(roles, req.Role) {
 		writeError(w, http.StatusBadRequest, msgBadRequest)
+		return
+	}
+
+	if !h.demos.Allow(ClientIP(r, h.cfg.TrustProxy)) {
+		writeError(w, http.StatusTooManyRequests, msgTooManyLogins)
 		return
 	}
 

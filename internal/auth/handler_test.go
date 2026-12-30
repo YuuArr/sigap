@@ -360,3 +360,26 @@ func TestLoginWritesAudit(t *testing.T) {
 		t.Fatalf("audit rows = %d", n)
 	}
 }
+
+func TestDemoLoginRateLimit(t *testing.T) {
+	pool := testutil.NewDB(t)
+	addUser(t, pool, "admin@demo.mejabantu", "admin", true)
+	c := &client{h: app(pool, secureCfg), ip: "203.0.113.5"}
+	body := `{"role":"admin"}`
+
+	for range 20 {
+		expect(t, c.do(http.MethodPost, "/api/login/demo", body), http.StatusOK)
+	}
+	expect(t, c.do(http.MethodPost, "/api/login/demo", body), http.StatusTooManyRequests)
+	if n := count(t, pool, `SELECT count(*) FROM sessions`); n != 20 {
+		t.Fatalf("sessions = %d, want 20", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM audit_log`); n != 20 {
+		t.Fatalf("audit rows = %d, want 20", n)
+	}
+
+	// Password login has its own allowance, and so does another address.
+	expect(t, c.do(http.MethodPost, "/api/login", creds("admin@demo.mejabantu", password)), http.StatusOK)
+	c.ip = "203.0.113.6"
+	expect(t, c.do(http.MethodPost, "/api/login/demo", body), http.StatusOK)
+}
