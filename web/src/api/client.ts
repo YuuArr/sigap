@@ -21,6 +21,11 @@ export function setUnauthorizedHandler(fn: (() => void) | null) {
   onUnauthorized = fn
 }
 
+/** reportUnauthorized signs the user out, as a 401 from any request would. */
+export function reportUnauthorized() {
+  onUnauthorized?.()
+}
+
 const NETWORK_MESSAGE = 'Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.'
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {

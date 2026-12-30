@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ApiError, api, reportUnauthorized } from '../api/client'
 
 export type LiveEvent =
   | { type: 'device.updated'; data: unknown }
@@ -10,6 +11,8 @@ export type LiveStatus = 'connecting' | 'open' | 'down'
 
 const FIRST_DELAY_MS = 1000
 const MAX_DELAY_MS = 30_000
+/** A tab hidden this long gives up its socket until it is shown again. */
+const HIDDEN_CLOSE_MS = 5 * 60_000
 const KNOWN_TYPES = new Set(['device.updated', 'ticket.updated', 'ticket.comment'])
 
 /** backoffDelay is the wait before retry number attempt (0-based). */
@@ -39,7 +42,10 @@ function parse(raw: unknown): LiveEvent | null {
  * useLiveEvents keeps one WebSocket to /api/ws open while mounted. After a
  * drop it retries with backoff (1 s doubling to 30 s). Events are not
  * replayed by the server, so onReconnect runs after every successful
- * reconnection to let the page refetch.
+ * reconnection to let the page refetch. When a connection attempt fails it
+ * asks /api/me whether the session still exists; if not, it stops and signs
+ * the user out. A tab hidden for more than 5 minutes closes its socket and
+ * reconnects (with a refetch) once it is visible again.
  */
 export function useLiveEvents(onEvent: (e: LiveEvent) => void, onReconnect?: () => void): LiveStatus {
   const [status, setStatus] = useState<LiveStatus>('connecting')
@@ -49,14 +55,38 @@ export function useLiveEvents(onEvent: (e: LiveEvent) => void, onReconnect?: () 
   useEffect(() => {
     let socket: WebSocket | null = null
     let timer: ReturnType<typeof setTimeout> | undefined
+    let hiddenTimer: ReturnType<typeof setTimeout> | undefined
     let attempt = 0
     let wasDown = false
     let stopped = false
+    let paused = false
+
+    const closeSocket = () => {
+      clearTimeout(timer)
+      if (socket) {
+        socket.onclose = null
+        socket.close()
+        socket = null
+      }
+    }
+
+    // A failed attempt may mean the session is gone; then retrying is pointless.
+    const checkSession = () => {
+      api.get('/api/me').catch((e: unknown) => {
+        if (stopped || !(e instanceof ApiError) || e.status !== 401) return
+        stopped = true
+        closeSocket()
+        setStatus('down')
+        reportUnauthorized()
+      })
+    }
 
     const connect = () => {
       const ws = new WebSocket(socketURL())
       socket = ws
+      let opened = false
       ws.onopen = () => {
+        opened = true
         attempt = 0
         setStatus('open')
         if (wasDown) {
@@ -69,22 +99,44 @@ export function useLiveEvents(onEvent: (e: LiveEvent) => void, onReconnect?: () 
         if (event) handlers.current.onEvent(event)
       }
       ws.onclose = () => {
-        if (stopped) return
+        if (stopped || paused) return
         wasDown = true
         setStatus('down')
         timer = setTimeout(connect, backoffDelay(attempt))
         attempt += 1
+        if (!opened) checkSession()
       }
     }
+
+    const onVisibility = () => {
+      if (stopped) return
+      if (document.hidden) {
+        clearTimeout(hiddenTimer)
+        hiddenTimer = setTimeout(() => {
+          paused = true
+          wasDown = true
+          closeSocket()
+          setStatus('down')
+        }, HIDDEN_CLOSE_MS)
+        return
+      }
+      clearTimeout(hiddenTimer)
+      if (paused) {
+        paused = false
+        attempt = 0
+        connect()
+      }
+    }
+
     connect()
+    document.addEventListener('visibilitychange', onVisibility)
+    if (document.hidden) onVisibility()
 
     return () => {
       stopped = true
-      clearTimeout(timer)
-      if (socket) {
-        socket.onclose = null
-        socket.close()
-      }
+      clearTimeout(hiddenTimer)
+      document.removeEventListener('visibilitychange', onVisibility)
+      closeSocket()
     }
   }, [])
 

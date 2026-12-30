@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { setUnauthorizedHandler } from '../api/client'
 import { backoffDelay, useLiveEvents } from './useLiveEvents'
 
 class FakeSocket {
@@ -25,15 +26,25 @@ class FakeSocket {
   }
 }
 
+let hidden = false
+function setHidden(v: boolean) {
+  hidden = v
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
 describe('useLiveEvents', () => {
   beforeEach(() => {
     FakeSocket.instances = []
     vi.useFakeTimers()
     vi.stubGlobal('WebSocket', FakeSocket)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
   })
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
+    setUnauthorizedHandler(null)
+    setHidden(false)
   })
 
   test('reconnects after close and reports the outage', () => {
@@ -75,6 +86,62 @@ describe('useLiveEvents', () => {
     act(() => FakeSocket.instances[0]!.send({ type: 'ticket.updated', data: { id: 1 } }))
 
     expect(onEvent).toHaveBeenCalledWith({ type: 'ticket.updated', data: { id: 1 } })
+  })
+
+  test('stops retrying and signs out when the session is gone', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"error":"Silakan masuk."}', { status: 401 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const signedOut = vi.fn()
+    setUnauthorizedHandler(signedOut)
+    renderHook(() => useLiveEvents(() => {}))
+
+    act(() => FakeSocket.instances[0]!.drop())
+    await vi.waitFor(() => expect(signedOut).toHaveBeenCalledTimes(1))
+    expect(fetchMock).toHaveBeenCalledWith('/api/me', expect.anything())
+
+    act(() => vi.advanceTimersByTime(60_000))
+    expect(FakeSocket.instances).toHaveLength(1)
+  })
+
+  test('keeps retrying when the session is fine', async () => {
+    renderHook(() => useLiveEvents(() => {}))
+    act(() => FakeSocket.instances[0]!.drop())
+    await act(async () => {
+      await Promise.resolve()
+    })
+    act(() => vi.advanceTimersByTime(1000))
+    expect(FakeSocket.instances).toHaveLength(2)
+  })
+
+  test('closes while hidden for 5 minutes and reconnects on return', () => {
+    const onReconnect = vi.fn()
+    const { result } = renderHook(() => useLiveEvents(() => {}, onReconnect))
+    act(() => FakeSocket.instances[0]!.open())
+
+    act(() => setHidden(true))
+    act(() => vi.advanceTimersByTime(5 * 60_000 - 1))
+    expect(FakeSocket.instances[0]!.closed).toBe(false)
+    act(() => vi.advanceTimersByTime(1))
+    expect(FakeSocket.instances[0]!.closed).toBe(true)
+    act(() => vi.advanceTimersByTime(10 * 60_000))
+    expect(FakeSocket.instances).toHaveLength(1)
+
+    act(() => setHidden(false))
+    expect(FakeSocket.instances).toHaveLength(2)
+    act(() => FakeSocket.instances[1]!.open())
+    expect(result.current).toBe('open')
+    expect(onReconnect).toHaveBeenCalledTimes(1)
+  })
+
+  test('a short absence keeps the socket', () => {
+    renderHook(() => useLiveEvents(() => {}))
+    act(() => FakeSocket.instances[0]!.open())
+    act(() => setHidden(true))
+    act(() => vi.advanceTimersByTime(60_000))
+    act(() => setHidden(false))
+    act(() => vi.advanceTimersByTime(10 * 60_000))
+    expect(FakeSocket.instances[0]!.closed).toBe(false)
+    expect(FakeSocket.instances).toHaveLength(1)
   })
 
   test('closes without reconnecting on unmount', () => {
