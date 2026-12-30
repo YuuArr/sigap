@@ -1,5 +1,5 @@
-# Render's free service sleeps after 15 minutes without a request. This ping
-# keeps the demo quick to open. /livez does not touch the database.
+# Free hosts put the service to sleep after a while without a request. This
+# ping keeps the demo quick to open. /livez does not touch the database.
 name: Keep alive
 
 on:
