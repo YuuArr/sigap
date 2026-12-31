@@ -208,7 +208,7 @@ sebagai Offline (tahap 1 belum punya tombol hapus perangkat).
 | Tombol demo: "Akun demo belum tersedia" | Pembuatan data demo gagal. Cari `demo: seed` di log Render, lalu restart layanan. |
 | "Terlalu banyak percobaan masuk" | Tunggu 15 menit. |
 | Halaman token: tombol tidak bisa diklik | Kamu masuk sebagai akun demo. Masuk dengan email admin kamu. |
-| `Gagal: Token pendaftaran tidak valid atau kedaluwarsa` | Buat token baru, salin utuh. |
+| `Gagal: Token pendaftaran tidak valid, sudah dipakai, atau kedaluwarsa` | Satu token hanya untuk satu PC. Buat token baru, salin utuh. |
 | `Gagal: ... (jalankan sebagai Administrator)` | Buka Terminal (Admin). |
 | `Gagal: PC ini belum terdaftar` | Jalankan `enroll` dulu. |
 | `Gagal: argumen tidak dikenal: "false"` | Tulis `--privacy=false` (pakai tanda sama dengan). |

@@ -743,6 +743,11 @@ a.fleet__tile:hover {
   align-items: start;
 }
 
+/* The token list spans both columns, under the form and the new token. */
+.token-list {
+  grid-column: 1 / -1;
+}
+
 .copy-box {
   display: flex;
   align-items: flex-start;
