@@ -220,21 +220,42 @@ func seedDevices(ctx context.Context, tx pgx.Tx, rng *mrand.Rand, members []memb
 
 // backfillMetrics adds, in one statement, the day before each simulated PC's
 // only measurement: one point every 5 minutes ending at its last heartbeat.
-// Memory and CPU wave gently from the latest values, staying on the same side
-// of the warning threshold; drives keep their latest values.
+// The shape follows an office day in Jakarta: busy from 08:00 to 17:00 with a
+// lunch dip, quiet at night, plus per-point noise and an occasional spike.
+// The noise comes from hashtext, so a rebuild draws the same history. Memory
+// drifts slowly (at most about 1.5 points per step, easing in from the latest
+// value) and stays on the same side of the warning threshold; drives keep
+// their latest values.
 func backfillMetrics(ctx context.Context, tx pgx.Tx) error {
 	_, err := tx.Exec(ctx, `INSERT INTO device_metrics
 		(device_id, at, cpu_pct, ram_pct, ram_total_mb, disks, uptime_s, startup_count, services)
-		SELECT m.device_id, m.at - make_interval(secs => $1 * i),
-		  least(95, greatest(2, m.cpu_pct + 10 * (sin(i / 5.0 + m.device_id) - sin(m.device_id)))),
-		  CASE WHEN m.ram_pct >= $2
-		    THEN least(98, greatest($2 + 0.5, m.ram_pct + 4 * sin(i / 6.0)))
-		    ELSE least($2 - 2, greatest(10, m.ram_pct + 4 * sin(i / 6.0))) END,
-		  m.ram_total_mb, m.disks, greatest(m.uptime_s - $1 * i, 60), m.startup_count, m.services
-		FROM device_metrics m
-		JOIN devices d ON d.id = m.device_id AND d.is_simulated
-		CROSS JOIN generate_series(1, $3::int) AS i
-		ORDER BY m.device_id, i DESC`,
+		SELECT p.device_id, p.at,
+		  least(97, greatest(2, (p.cpu_pct * 0.6 + 8) * p.busy + 6 * p.noise
+		    + CASE WHEN p.spike THEN 30 * p.busy ELSE 0 END)),
+		  CASE WHEN p.ram_pct >= $2
+		    THEN least(98, greatest($2 + 0.5, p.ram_pct + p.ram_shift))
+		    ELSE least($2 - 2, greatest(10, p.ram_pct + p.ram_shift)) END,
+		  p.ram_total_mb, p.disks, p.uptime_s, p.startup_count, p.services
+		FROM (
+		  SELECT s.*,
+		    CASE WHEN s.hour >= 12 AND s.hour < 13 THEN 0.6
+		         WHEN s.hour >= 8 AND s.hour < 17 THEN 1.0
+		         ELSE 0.3 END AS busy,
+		    hashtext(s.device_id || ':' || s.i) / 2147483648.0 AS noise,
+		    abs(hashtext(s.device_id || ':spike:' || s.i)) % 37 = 0 AS spike,
+		    least(1, s.i / 12.0) * (2.5 * sin(s.i / 9.0 + s.device_id)
+		      + 0.6 * hashtext(s.device_id || ':ram:' || s.i) / 2147483648.0) AS ram_shift
+		  FROM (
+		    SELECT m.device_id, m.at - make_interval(secs => $1 * i) AS at, i,
+		      extract(hour FROM (m.at - make_interval(secs => $1 * i)) AT TIME ZONE 'Asia/Jakarta') AS hour,
+		      m.cpu_pct, m.ram_pct, m.ram_total_mb, m.disks,
+		      greatest(m.uptime_s - $1 * i, 60) AS uptime_s, m.startup_count, m.services
+		    FROM device_metrics m
+		    JOIN devices d ON d.id = m.device_id AND d.is_simulated
+		    CROSS JOIN generate_series(1, $3::int) AS i
+		  ) s
+		) p
+		ORDER BY p.device_id, p.i DESC`,
 		historyStep.Seconds(), devices.RAMWarnPct, historyPoints-1)
 	if err != nil {
 		return fmt.Errorf("backfill demo metrics: %w", err)

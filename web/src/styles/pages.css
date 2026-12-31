@@ -91,15 +91,22 @@
 }
 
 /* ---------- Dashboard ---------- */
+/* Fleet map and ticket counts stack on the left; the problem list fills the
+   right column to their combined height, so neither side leaves a gap. */
 .dash {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-areas:
+    'counts counts'
+    'fleet problems'
+    'open problems'
+    'recent recent';
   gap: var(--space-4);
   align-items: start;
 }
 
 .counts {
-  grid-column: 1 / -1;
+  grid-area: counts;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
@@ -158,11 +165,45 @@
 }
 
 .dash__fleet {
-  grid-row: span 2;
+  grid-area: fleet;
+}
+
+.dash__open {
+  grid-area: open;
+}
+
+.dash__problems {
+  grid-area: problems;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash__problems .problem-list {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
 }
 
 .dash__tickets {
-  grid-column: 1 / -1;
+  grid-area: recent;
+}
+
+/* Four divisions sit as a 2 by 2 block, never 3 plus 1, and each division
+   shows its ten PCs as two rows of five. */
+.dash__fleet .fleet {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dash__fleet .fleet__tiles {
+  display: grid;
+  grid-template-columns: repeat(5, max-content);
+}
+
+@media (min-width: 1500px) {
+  .dash__fleet .fleet {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* Fleet map: one tile per PC. */
@@ -326,10 +367,17 @@ a.fleet__tile:hover {
 @media (max-width: 1000px) {
   .dash {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'counts'
+      'fleet'
+      'open'
+      'problems'
+      'recent';
   }
 
-  .dash__fleet {
-    grid-row: auto;
+  .dash__problems .problem-list {
+    flex: none;
+    max-height: 340px;
   }
 }
 
@@ -359,6 +407,11 @@ a.fleet__tile:hover {
   .fleet__tile {
     width: 22px;
     height: 22px;
+  }
+
+  .fleet__tile--legend {
+    width: 14px;
+    height: 14px;
   }
 }
 

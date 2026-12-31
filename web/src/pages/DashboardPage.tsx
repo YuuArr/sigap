@@ -35,7 +35,7 @@ function DeviceCounts({ summary }: { summary: Summary }) {
 function OpenTickets({ summary }: { summary: Summary }) {
   const total = PRIORITIES.reduce((n, p) => n + summary.openTickets[p], 0)
   return (
-    <section className="panel" aria-labelledby="open-title">
+    <section className="panel dash__open" aria-labelledby="open-title">
       <div className="panel__head">
         <h2 id="open-title">Tiket terbuka</h2>
         <span className="panel__note">{total} total</span>
@@ -57,7 +57,7 @@ function OpenTickets({ summary }: { summary: Summary }) {
 function ProblemDevices({ devices }: { devices: AnyDevice[] }) {
   const problems = sortByUrgency(devices.filter((d) => d.status !== 'online'))
   return (
-    <section className="panel" aria-labelledby="problem-title">
+    <section className="panel dash__problems" aria-labelledby="problem-title">
       <div className="panel__head">
         <h2 id="problem-title">PC bermasalah</h2>
         <Link to="/perangkat" className="panel__note">
