@@ -113,14 +113,15 @@ Catatan:
 
 ## 4. Rilis agen (v0.1.0)
 
-Di komputer yang punya Git, dari folder repo (branch `main` yang sudah di-push):
+Lewat browser, tanpa Git:
 
-```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
+1. Buka tab **Actions** di repo, pilih **Release agent** di kiri.
+2. Klik **Run workflow**, biarkan branch `main`, isi versi `v0.1.0`, lalu klik
+   tombol hijau **Run workflow**.
 
-Buka tab **Actions** dan tunggu **Release agent** hijau. Di halaman **Releases**
+Atau, di komputer yang punya Git: `git tag v0.1.0` lalu `git push origin v0.1.0`.
+
+Tunggu **Release agent** hijau. Di halaman **Releases**
 akan ada `sigap-agent.exe` dan `sigap-agent.exe.sha256`.
 
 ## 5. Pasang agen di laptop Windows
@@ -154,8 +155,11 @@ akan ada `sigap-agent.exe` dan `sigap-agent.exe.sha256`.
    terlihat di demo publik:
 
    ```powershell
-   .\sigap-agent.exe enroll --server https://sigap.onrender.com --token TOKEN_KAMU --division Operasional --alias "Laptop Admin"
+   .\sigap-agent.exe enroll --server https://ALAMAT_SIGAP --token TOKEN_KAMU --division Operasional --alias "Laptop Admin"
    ```
+
+   Ganti `ALAMAT_SIGAP` dengan alamat layanan tanpa `https://`, misalnya
+   `sigap-production-8bff7ad5.up.railway.app`.
 
 7. Pasang sebagai layanan agar jalan otomatis saat laptop menyala:
 

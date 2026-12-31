@@ -1,9 +1,16 @@
-# Pushing a tag such as v0.1.0 publishes the Windows agent with its SHA-256.
+# Publishes the Windows agent with its SHA-256, either when a tag such as
+# v0.1.0 is pushed or from the Actions tab ("Run workflow"), which creates the
+# tag on the chosen branch's latest commit.
 name: Release agent
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version tag to create, for example v0.1.0"
+        required: true
 
 permissions:
   contents: write
@@ -13,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Passed through the environment so a tag name is never run as script.
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ inputs.version || github.ref_name }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -35,6 +42,11 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh release create "$TAG" sigap-agent.exe sigap-agent.exe.sha256
-          --verify-tag --title "Sigap Agent $TAG" --generate-notes
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            target=(--target "$GITHUB_SHA")
+          else
+            target=(--verify-tag)
+          fi
+          gh release create "$TAG" sigap-agent.exe sigap-agent.exe.sha256 \
+            "${target[@]}" --title "Sigap Agent $TAG" --generate-notes
