@@ -165,11 +165,39 @@ func TestEnrollReturnsKeyStoredHashed(t *testing.T) {
 		t.Fatalf("audit target = %q", target)
 	}
 
-	// One token enrolls many PCs.
-	rec := e.post("/agent/enroll", "", `{"token":"token-uji","hostnameAlias":"PC-02"}`)
-	expect(t, rec, http.StatusCreated)
-	if second := decode[enrolled](t, rec); second.AgentKey == got.AgentKey || second.DeviceID == got.DeviceID {
-		t.Fatal("second enrollment reused identity")
+	// A token enrolls one PC only; it is marked used with that device.
+	e.query(&ok, `SELECT used_at IS NOT NULL AND used_device_id = $2 FROM enroll_tokens WHERE token_hash = $1`,
+		hash("token-uji"), got.DeviceID)
+	if !ok {
+		t.Fatal("token not marked used")
+	}
+	expect(t, e.post("/agent/enroll", "", `{"token":"token-uji","hostnameAlias":"PC-02"}`), http.StatusUnauthorized)
+	if n := e.count("devices"); n != 1 {
+		t.Fatalf("devices = %d", n)
+	}
+}
+
+// Two agents racing with one token: exactly one of them gets a device.
+func TestEnrollTokenSingleUseUnderRace(t *testing.T) {
+	e := newEnv(t)
+	e.addToken("balapan", time.Hour, false)
+
+	codes := make(chan int, 2)
+	for i := range 2 {
+		go func() {
+			req := httptest.NewRequest(http.MethodPost, "/agent/enroll",
+				strings.NewReader(`{"token":"balapan","hostnameAlias":"PC-`+strconv.Itoa(i)+`"}`))
+			req.RemoteAddr = "192.0.2." + strconv.Itoa(i+1) + ":1234"
+			codes <- e.do(req).Code
+		}()
+	}
+	got := []int{<-codes, <-codes}
+	slices.Sort(got)
+	if !slices.Equal(got, []int{http.StatusCreated, http.StatusUnauthorized}) {
+		t.Fatalf("codes = %v", got)
+	}
+	if n := e.count("devices"); n != 1 {
+		t.Fatalf("devices = %d", n)
 	}
 }
 
@@ -276,7 +304,8 @@ func TestHeartbeatNegativeValues400(t *testing.T) {
 func TestHeartbeatRateLimitedPerKey(t *testing.T) {
 	e := newEnv(t)
 	d := e.enroll()
-	other := e.post("/agent/enroll", "", `{"token":"token-uji","hostnameAlias":"PC-02"}`)
+	e.addToken("token-dua", time.Hour, false)
+	other := e.post("/agent/enroll", "", `{"token":"token-dua","hostnameAlias":"PC-02"}`)
 	expect(t, other, http.StatusCreated)
 	for range 10 {
 		expect(t, e.post("/agent/heartbeat", d.AgentKey, beat), http.StatusNoContent)
@@ -413,13 +442,143 @@ func TestCreateEnrollTokenForbidden(t *testing.T) {
 	}
 }
 
+// send makes a browser request as the signed-in user; a nil cookie sends none.
+func (e *env) send(method, path string, cookie *http.Cookie, csrf string) *httptest.ResponseRecorder {
+	body := ""
+	if method != http.MethodGet {
+		body = `{}`
+	}
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	if cookie != nil {
+		req.AddCookie(cookie)
+		req.Header.Set("X-CSRF-Token", csrf)
+	}
+	return e.do(req)
+}
+
+type listedToken struct {
+	ID          int64      `json:"id"`
+	Label       string     `json:"label"`
+	Status      string     `json:"status"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	ExpiresAt   time.Time  `json:"expiresAt"`
+	UsedAt      *time.Time `json:"usedAt"`
+	DeviceID    *int64     `json:"deviceId"`
+	DeviceAlias *string    `json:"deviceAlias"`
+}
+
+func (e *env) tokenID(token string) (id int64) {
+	e.t.Helper()
+	e.query(&id, `SELECT id FROM enroll_tokens WHERE token_hash = $1`, hash(token))
+	return id
+}
+
+func TestListEnrollTokens(t *testing.T) {
+	e := newEnv(t)
+	cookie, csrf := e.signIn("admin", false)
+	d := e.enroll() // "token-uji" is now used
+	e.addToken("aktif", time.Hour, false)
+	e.addToken("lama", -time.Minute, false)
+	e.addToken("dicabut", time.Hour, true)
+
+	rec := e.send(http.MethodGet, "/api/enroll-tokens", cookie, csrf)
+
+	expect(t, rec, http.StatusOK)
+	if strings.Contains(rec.Body.String(), "token_hash") || strings.Contains(rec.Body.String(), `"token"`) {
+		t.Fatalf("list leaks secrets: %s", rec.Body.String())
+	}
+	got := map[int64]listedToken{}
+	for _, tk := range decode[[]listedToken](t, rec) {
+		got[tk.ID] = tk
+	}
+	if len(got) != 4 {
+		t.Fatalf("tokens = %d", len(got))
+	}
+	for token, want := range map[string]string{
+		"token-uji": "terpakai", "aktif": "aktif", "lama": "kedaluwarsa", "dicabut": "dicabut",
+	} {
+		if s := got[e.tokenID(token)].Status; s != want {
+			t.Errorf("%s: status = %q, want %q", token, s, want)
+		}
+	}
+	used := got[e.tokenID("token-uji")]
+	if used.UsedAt == nil || used.DeviceID == nil || *used.DeviceID != d.DeviceID ||
+		used.DeviceAlias == nil || *used.DeviceAlias != "PC-01" || used.CreatedAt.IsZero() {
+		t.Fatalf("used token = %+v", used)
+	}
+	if a := got[e.tokenID("aktif")]; a.UsedAt != nil || a.DeviceID != nil || a.Label != "uji" {
+		t.Fatalf("active token = %+v", a)
+	}
+}
+
+func TestRevokeEnrollToken(t *testing.T) {
+	e := newEnv(t)
+	cookie, csrf := e.signIn("admin", false)
+	e.addToken("bocor", time.Hour, false)
+	tokenID := e.tokenID("bocor")
+	id := strconv.FormatInt(tokenID, 10)
+
+	expect(t, e.send(http.MethodPost, "/api/enroll-tokens/"+id+"/revoke", cookie, csrf), http.StatusNoContent)
+
+	var revoked bool
+	e.query(&revoked, `SELECT revoked FROM enroll_tokens WHERE id = $1`, tokenID)
+	if !revoked {
+		t.Fatal("token not revoked")
+	}
+	var audited int
+	e.query(&audited, `SELECT count(*) FROM audit_log WHERE action = 'enroll_token.revoke' AND target = $1
+		AND actor_id IS NOT NULL`, "enroll_token:"+id)
+	if audited != 1 {
+		t.Fatalf("audit entries = %d", audited)
+	}
+	expect(t, e.post("/agent/enroll", "", `{"token":"bocor","hostnameAlias":"PC"}`), http.StatusUnauthorized)
+
+	// Revoking again, or a token that is no longer active, changes nothing.
+	expect(t, e.send(http.MethodPost, "/api/enroll-tokens/"+id+"/revoke", cookie, csrf), http.StatusConflict)
+	e.enroll()
+	usedID := e.tokenID("token-uji")
+	used := strconv.FormatInt(usedID, 10)
+	expect(t, e.send(http.MethodPost, "/api/enroll-tokens/"+used+"/revoke", cookie, csrf), http.StatusConflict)
+	e.query(&revoked, `SELECT revoked FROM enroll_tokens WHERE id = $1`, usedID)
+	if revoked {
+		t.Fatal("used token was revoked")
+	}
+
+	expect(t, e.send(http.MethodPost, "/api/enroll-tokens/999999/revoke", cookie, csrf), http.StatusNotFound)
+	expect(t, e.send(http.MethodPost, "/api/enroll-tokens/abc/revoke", cookie, csrf), http.StatusNotFound)
+}
+
+func TestEnrollTokenListAndRevokeForbidden(t *testing.T) {
+	e := newEnv(t)
+	e.addToken("rahasia", time.Hour, false)
+	revoke := "/api/enroll-tokens/" + strconv.FormatInt(e.tokenID("rahasia"), 10) + "/revoke"
+
+	expect(t, e.send(http.MethodGet, "/api/enroll-tokens", nil, ""), http.StatusUnauthorized)
+	expect(t, e.send(http.MethodPost, revoke, nil, ""), http.StatusUnauthorized)
+
+	for _, u := range []struct {
+		role string
+		demo bool
+	}{{"teknisi", false}, {"karyawan", false}, {"admin", true}} {
+		cookie, csrf := e.signIn(u.role, u.demo)
+		expect(t, e.send(http.MethodGet, "/api/enroll-tokens", cookie, csrf), http.StatusForbidden)
+		expect(t, e.send(http.MethodPost, revoke, cookie, csrf), http.StatusForbidden)
+	}
+	var revoked bool
+	e.query(&revoked, `SELECT revoked FROM enroll_tokens WHERE token_hash = $1`, hash("rahasia"))
+	if revoked {
+		t.Fatal("token revoked by a forbidden user")
+	}
+}
+
 func TestRouterMountsAgentAPI(t *testing.T) {
 	pool := testutil.NewDB(t)
 	h := httpapi.NewRouter(httpapi.Deps{Pool: pool})
 	for path, want := range map[string]int{
-		"/agent/enroll":      http.StatusUnauthorized,
-		"/agent/heartbeat":   http.StatusUnauthorized,
-		"/api/enroll-tokens": http.StatusUnauthorized,
+		"/agent/enroll":               http.StatusUnauthorized,
+		"/agent/heartbeat":            http.StatusUnauthorized,
+		"/api/enroll-tokens":          http.StatusUnauthorized,
+		"/api/enroll-tokens/1/revoke": http.StatusUnauthorized,
 	} {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{"hostnameAlias":"PC"}`))

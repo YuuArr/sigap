@@ -36,7 +36,9 @@ Agen hanya membuat koneksi keluar. Tidak ada port yang dibuka di PC.
 
 1. **Pendaftaran:** `POST /agent/enroll` berisi `token`, `hostnameAlias`,
    `division`. Jawabannya `201` dengan `deviceId` dan `agentKey`. Server hanya
-   menyimpan hash kunci.
+   menyimpan hash kunci. Satu token mendaftarkan satu PC: token langsung
+   ditandai terpakai, dan admin bisa mencabut token yang belum dipakai di
+   `/admin/token`.
 2. **Heartbeat:** `POST /agent/heartbeat` setiap 60 detik dengan header
    `Authorization: Bearer <agentKey>`. Isinya `osVersion`, `ipLocal`, `cpuPct`,
    `ramPct`, `ramTotalMb`, `disks`, `uptimeS`, `startupCount`, `services`.
@@ -56,7 +58,7 @@ Tahap 1 tidak punya aksi jarak jauh. Server tidak bisa menyuruh agen menjalankan
 - Akun demo (`is_demo`) hanya melihat ringkasan (nama dan status) perangkat
   asli, tanpa detail atau metrik.
 - Akun demo hanya melihat dan mengubah tiket demo.
-- Akun demo tidak bisa membuat token pendaftaran.
+- Akun demo tidak bisa membuat, melihat, atau mencabut token pendaftaran.
 - Akun asli hanya melihat perangkat yang bukan simulasi, dan tidak menerima
   event demo yang bukan haknya.
 - Aturan yang sama berlaku untuk event WebSocket.

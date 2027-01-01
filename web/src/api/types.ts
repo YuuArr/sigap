@@ -163,3 +163,17 @@ export interface EnrollToken {
   label: string
   expiresAt: string
 }
+
+export type EnrollTokenStatus = 'aktif' | 'terpakai' | 'dicabut' | 'kedaluwarsa'
+
+/** EnrollTokenRow is a token in the admin list; the secret itself is never sent again. */
+export interface EnrollTokenRow {
+  id: number
+  label: string
+  status: EnrollTokenStatus
+  createdAt: string
+  expiresAt: string
+  usedAt: string | null
+  deviceId: number | null
+  deviceAlias: string | null
+}

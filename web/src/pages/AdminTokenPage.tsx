@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { ApiError, api } from '../api/client'
-import { DIVISIONS, type EnrollToken } from '../api/types'
+import { DIVISIONS, type EnrollToken, type EnrollTokenRow } from '../api/types'
+import { useApi } from '../api/useApi'
 import { useUser } from '../auth/AuthContext'
-import { PageHead } from '../components/States'
+import { Empty, ErrorBox, Loading, PageHead } from '../components/States'
+import { StatusBadge } from '../components/StatusBadge'
 import { formatDateTime } from '../format'
 
 const DEFAULT_DAYS = 7
@@ -36,8 +39,105 @@ function CopyBox({ text }: { text: string }) {
   )
 }
 
+/** TokenList shows the tokens made so far and revokes an active one. */
+export function TokenList({ version }: { version: number }) {
+  const { data, error, loading, reload } = useApi<EnrollTokenRow[]>('/api/enroll-tokens')
+  const [busyId, setBusyId] = useState<number | null>(null)
+  // A token made on this page shows up in the list at once.
+  useEffect(() => {
+    if (version > 0) reload()
+  }, [version, reload])
+  const [revokeError, setRevokeError] = useState('')
+
+  const revoke = async (t: EnrollTokenRow) => {
+    if (!window.confirm(`Cabut token "${t.label}"? Token ini tidak bisa dipakai lagi untuk mendaftarkan PC.`)) return
+    setBusyId(t.id)
+    setRevokeError('')
+    try {
+      await api.post(`/api/enroll-tokens/${t.id}/revoke`)
+    } catch (err) {
+      setRevokeError(err instanceof ApiError ? err.message : 'Token gagal dicabut.')
+    } finally {
+      setBusyId(null)
+      reload()
+    }
+  }
+
+  return (
+    <section className="panel token-list" aria-labelledby="tk-list">
+      <div className="panel__body stack">
+        <h2 id="tk-list">Token yang sudah dibuat</h2>
+        <p className="panel__note">
+          Setiap token hanya bisa mendaftarkan satu PC. Cabut token yang bocor atau tidak jadi dipakai.
+        </p>
+        {revokeError && (
+          <p className="alert" role="alert">
+            {revokeError}
+          </p>
+        )}
+        {error && <ErrorBox error={error} onRetry={reload} />}
+        {loading && !data && <Loading />}
+        {data && data.length === 0 && <Empty title="Belum ada token" />}
+      </div>
+      {data && data.length > 0 && (
+        <div className="table-wrap">
+          <table className="table table--stack">
+            <thead>
+              <tr>
+                <th scope="col">Keterangan</th>
+                <th scope="col">Status</th>
+                <th scope="col">Dibuat</th>
+                <th scope="col">Berlaku sampai</th>
+                <th scope="col">Dipakai oleh</th>
+                <th scope="col">
+                  <span className="sr-only">Aksi</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((t) => (
+                <tr key={t.id}>
+                  <td data-wide>{t.label}</td>
+                  <td>
+                    <StatusBadge status={t.status} />
+                  </td>
+                  <td className="panel__note">{formatDateTime(t.createdAt)}</td>
+                  <td className="panel__note">{formatDateTime(t.expiresAt)}</td>
+                  <td>
+                    {t.deviceId !== null ? (
+                      <Link to={`/perangkat/${t.deviceId}`}>{t.deviceAlias ?? `Perangkat ${t.deviceId}`}</Link>
+                    ) : t.usedAt ? (
+                      'Perangkat sudah dihapus'
+                    ) : (
+                      '-'
+                    )}
+                  </td>
+                  <td>
+                    {t.status === 'aktif' && (
+                      <button
+                        type="button"
+                        className="btn btn--small"
+                        disabled={busyId !== null}
+                        aria-label={`Cabut token ${t.label}`}
+                        onClick={() => void revoke(t)}
+                      >
+                        {busyId === t.id ? 'Mencabut…' : 'Cabut'}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export function AdminTokenPage() {
   const user = useUser()
+  const [listVersion, setListVersion] = useState(0)
   const [label, setLabel] = useState('')
   const [days, setDays] = useState(String(DEFAULT_DAYS))
   const [division, setDivision] = useState('')
@@ -53,6 +153,7 @@ export function AdminTokenPage() {
       const token = await api.post<EnrollToken>('/api/enroll-tokens', { label: label.trim(), days: Number(days) })
       setCreated({ token, division })
       setLabel('')
+      setListVersion((v) => v + 1)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Token gagal dibuat.')
     } finally {
@@ -128,9 +229,13 @@ export function AdminTokenPage() {
             <CopyBox text={agentCommand(window.location.origin, created.token.token, created.division)} />
             <p>Lalu pasang sebagai layanan agar berjalan saat PC menyala:</p>
             <CopyBox text="sigap-agent.exe install-service" />
-            <p className="panel__note">Berlaku sampai {formatDateTime(created.token.expiresAt)}.</p>
+            <p className="panel__note">
+              Berlaku sampai {formatDateTime(created.token.expiresAt)}, untuk satu PC saja.
+            </p>
           </section>
         )}
+
+        {!user.isDemo && <TokenList version={listVersion} />}
       </div>
     </>
   )
